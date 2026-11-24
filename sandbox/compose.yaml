@@ -1,0 +1,16 @@
+# One Modal sandbox per sample: an H100, 24 h lifetime (Modal's maximum).
+services:
+  default:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    deploy:
+      resources:
+        reservations:
+          cpus: "4"
+          memory: 32g  # sandbox CPU/memory cost 3x normal on Modal
+
+x-modal:
+  gpu: "H100"
+  timeout: 86400
+  block_network: true  # MIT: no internet. Not yet verified with the agent bridge on Modal (REPORT.md)

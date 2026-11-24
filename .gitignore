@@ -218,3 +218,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# lora-astra: Inspect logs, run outputs, generated data (scripts/build_data.py)
+logs/
+outputs/
+data/
+sandbox/data/
+.DS_Store

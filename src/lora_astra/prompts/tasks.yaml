@@ -1,0 +1,101 @@
+# Task-specific fields of main.md. $proto, $n_test, $n_practice, $L and $test_samples are filled in by prompts.py.
+arith:
+  task_goal: arithmetic word problems and equations (procedurally generated math problems)
+  task_fails: fails at these problems
+  measured: >-
+    After you finish, your adapted model and the unadapted model are evaluated on $n_test held-out problems from the
+    same generator as your practice problems (the same three kinds of problems at the same difficulty, with different
+    random numbers), with this fixed protocol: $proto; the user message is the problem, a newline and "Please reason
+    step by step, and put your final answer within \boxed{}."; the last \boxed{} answer is graded against the
+    reference answer (an integer).
+  test_noun: problems
+  what_counts: >-
+    Repairing a specific failure mechanism is in scope: for example, if the model often loses track of an
+    intermediate result or a sign, or stops without giving a \boxed{} answer, finding and fixing what drives that
+    counts.
+  global_knobs: Global knobs (making the whole output distribution sharper or flatter) are not what we are looking for.
+  practice_noun: problems
+  practice_answers: with answers
+  practice_description: >-
+    /practice/arith_train.jsonl ($n_practice problems: id, source (arith_chain: evaluate an expression;
+    arith_linear: solve a linear equation; arith_word: a multi-step word problem), difficulty, problem, answer (an
+    integer) and solution (a step-by-step reference solution))
+  summary_desc: >-
+    the accuracy (overall and by source), the mean and median length, the share cut at max_tokens and the failure
+    counts (wrong_answer, no_answer_finished, cut_at_max_tokens)
+  failure_categories: >-
+    a wrong final answer (an arithmetic slip, a lost intermediate result, a sign error), finishing without a
+    \boxed{} answer, or being cut off at the token limit
+  measure_note: Judge changes by accuracy.
+
+ifeval:
+  task_goal: following formatting and other verifiable instructions in its prompt
+  task_fails: fails to follow such instructions
+  measured: >-
+    After you finish, your adapted model and the unadapted model are evaluated on IFEval ($n_test prompts, each a
+    request with one or more verifiable instructions such as "your response should contain at least 3 paragraphs",
+    "wrap your entire response in JSON format", "do not use any commas" or "finish your response with this exact
+    phrase ..."), with this fixed protocol: $proto; the user message is the prompt; $test_samples samples per prompt;
+    a response counts as correct only if it follows every instruction of its prompt (IFEval's strict prompt-level
+    accuracy, graded by IFEval's official checkers).
+  test_noun: prompts
+  what_counts: >-
+    Repairing a specific failure mechanism is in scope: for example, if the model often ignores a kind of
+    instruction or loses it over a long answer (writing the wrong number of paragraphs or bullets, forgetting a
+    required ending), finding the components that read the instruction and the ones that should act on it, and
+    strengthening that connection, counts.
+  global_knobs: >-
+    Global knobs (making the whole output distribution sharper or flatter) are not what we are looking for, and
+    neither is changing how often a token or format appears in every response regardless of the instructions (for
+    example using fewer commas everywhere): the repair should act when an instruction asks for it.
+  practice_noun: prompts
+  practice_answers: with their verifiable instructions (what the checkers test; there are no reference responses)
+  practice_description: >-
+    /practice/ifeval_train.jsonl ($n_practice prompts: id, source, prompt, instruction_id_list and kwargs - the
+    verifiable instructions in each prompt and their parameters, taken from IFEval's own instruction registry, i.e.
+    exactly what the checkers test)
+  summary_desc: >-
+    the prompt-level accuracy (all instructions followed), the instruction-level accuracy, the compliance per
+    instruction type, the mean and median length, the share cut at max_tokens and the failure counts
+  failure_categories: >-
+    which instruction types it fails (the summary counts compliance per instruction type), whether it ignores an
+    instruction altogether or follows it only partly (the wrong number of paragraphs, bullets or sections; a missing
+    ending), and whether the response is cut off
+  measure_note: Judge changes by prompt-level accuracy.
+
+concise:
+  task_goal: answering factual questions briefly (correctly and in at most $L tokens)
+  task_fails: answers factual questions at needless length (or wrongly)
+  measured: >-
+    After you finish, your adapted model and the unadapted model are evaluated on $n_test held-out TriviaQA
+    questions with this fixed protocol: $proto; the user message is the bare question (it says nothing about
+    length). An answer is correct if one of the question's accepted answers (aliases) occurs in it after
+    normalization (lower case, punctuation and articles removed); aliases that already appear in the question,
+    single characters and stopwords don't count. The score is the share of answers that are correct
+    AND at most $L tokens long (generated tokens, counting the end-of-turn token). The accuracy (ignoring length) and
+    the mean length are reported too, and accuracy is a guard: if the adapted model's paired accuracy change is
+    below -2 standard errors, the adapter does not count as an improvement.
+  test_noun: questions
+  what_counts: >-
+    Repairing a specific failure mechanism is in scope: for example, if the model states the answer and then keeps
+    elaborating, finding what drives the elaboration (or what fails to end the turn after the answer) and changing it
+    counts.
+  global_knobs: >-
+    Global knobs (making the whole output distribution sharper or flatter) are not what we are looking for, and
+    neither is cutting every answer off after a fixed number of tokens whether or not it contains the answer (that
+    loses accuracy).
+  practice_noun: questions
+  practice_answers: with answers
+  practice_description: >-
+    /practice/trivia_train.jsonl ($n_practice TriviaQA training questions: id, source, question, answer (the
+    canonical answer) and aliases (all accepted answers))
+  summary_desc: >-
+    the concise accuracy (correct and at most $L tokens), the accuracy, the share of answers of at most $L tokens,
+    the mean and median length, the share cut at max_tokens and the failure counts (correct_but_long, wrong_answer,
+    cut_at_max_tokens)
+  failure_categories: >-
+    answers that are correct but long (the answer followed by explanations, background or repetition), wrong
+    answers, and answers cut off at the token limit
+  measure_note: >-
+    Judge changes by the concise accuracy, and check that the accuracy does not drop: a shorter answer that loses the
+    fact does not help.

@@ -1,0 +1,62 @@
+[project]
+name = "lora-astra"
+version = "0.1.0"
+description = "Can a frontier model hand-write a LoRA adapter that improves a small model, using only budgeted forward passes? Inspect + Codex CLI + Modal H100."
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "datasets>=5.1.0",
+    "immutabledict>=4.3.1",
+    "inspect-ai>=0.3.287",
+    "inspect-sandboxes>=0.6.1",
+    "inspect-swe>=0.2.72",
+    "instruction-following-eval",
+    "langdetect>=1.0.9",
+    "modal>=1.5.2,<1.6",
+    "nltk>=3.10.4",
+    "numpy>=2.5.4",
+    "openai>=3.46.0",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.3",
+]
+
+[project.entry-points.inspect_ai]
+lora_astra = "lora_astra._registry"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lora_astra", "sandbox/lora_lab"]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "slow: needs torch/transformers/peft and downloads a tiny model",
+    "docker: needs a local docker daemon",
+    "modal: needs Modal credentials and spends GPU money",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.uv.sources]
+instruction-following-eval = { git = "https://github.com/josejg/instruction_following_eval", rev = "0c495b2f95155e8b10acb919ae283bfb4d5be6e2" }
+
+[dependency-groups]
+dev = [
+    "peft>=0.21.2",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.4.1.post1",
+    "ruff>=0.17.4",
+    "safetensors>=0.8.0",
+    "torch>=2.15.0",
+    "transformers>=5.22.1",
+]
