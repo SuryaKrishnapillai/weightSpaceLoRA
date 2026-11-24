@@ -16,7 +16,6 @@ PROMPTS = Path(__file__).parent / "prompts"
 class LabConfig:
     task: str
     budget: int
-    max_rank: int
     kernel_runs: int
     kernel_timeout: int
     kernel_mem_gb: int
@@ -43,7 +42,7 @@ def compute_budget(cfg: LabConfig) -> str:
         return ""
     return (f" You have a compute budget of ${cfg.max_cost_usd:.0f} for the whole session (your model usage plus the "
             f"GPU time, about ${cfg.gpu_usd_per_hour:.2f} per hour); plan your work to fit in it. Every tool result "
-            "shows what is left. If it runs out, the session stops and the adapter in /work/lora at that moment is "
+            "shows what is left. If it runs out, the session stops and the edit in /work/edited at that moment is "
             "submitted.")
 
 
@@ -55,7 +54,7 @@ def render_main(cfg: LabConfig) -> str:
               "test_samples": task.test_samples}
     task_text = yaml.safe_load((PROMPTS / "tasks.yaml").read_text())[cfg.task]
     fields = {k: Template(v).substitute(values) for k, v in task_text.items()} | {
-        "arch_text": cfg.profile.arch_text, "max_rank": cfg.max_rank, "n_layers": cfg.profile.n_layers,
+        "arch_text": cfg.profile.arch_text, "n_layers": cfg.profile.n_layers,
         "last_layer": cfg.profile.n_layers - 1, "kernel_timeout": cfg.kernel_timeout, "kernel_mem": cfg.kernel_mem_gb,
         "kernel_runs": cfg.kernel_runs, "budget": cfg.budget, "max_tokens": task.max_tokens,
         "compute_budget": compute_budget(cfg)}

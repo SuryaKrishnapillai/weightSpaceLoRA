@@ -1,5 +1,6 @@
-"""Forward-pass server (root, GPU), implementing MIT exp8's forward-pass tool with edited = base + the agent's LoRA.
-Serves one request at a time on a root-only unix socket; the agent reaches it only through the budgeted tool."""
+"""Forward-pass server (root, GPU), implementing MIT exp8's forward-pass tool: "edited" runs the model with the
+agent's edited tensors from /work/edited. Serves one request at a time on a root-only unix socket; the agent reaches it
+only through the budgeted tool."""
 
 import argparse
 import hashlib
@@ -13,13 +14,15 @@ import traceback
 from dataclasses import dataclass, field
 
 import numpy as np
+import torch
+from safetensors import safe_open
 
-from . import engines, lora_io
+from . import edits, engines
 from .ipc import recv_msg, send_msg
-from .profiles import PROFILES, Profile, eligible_modules, module_name
+from .profiles import PROFILES, Profile
 from .tasks import Task, get_task, paired, read_jsonl, summarize, write_jsonl
 
-GEN_MAX, GEN_MAX_BOTH = 512, 512  # per model; MIT had 256 per model with "both", which bound the arith run
+GEN_MAX, GEN_MAX_BOTH = 512, 512  # per model; MIT had 256 per model with "both", which bound our first run
 LIST_FIELDS = ("problems", "prompts", "texts", "chats")
 MAX_LIST_FILE_BYTES = 64 * 2**20
 TF_MAX_TEXTS, TF_TOTAL_TOKENS = 1024, 524_288
@@ -35,18 +38,17 @@ class RequestError(ValueError):
 
 
 @dataclass
-class Adapter:
+class Edit:
     hash: str
-    peft_dir: str
-    loras: dict
-    vllm_id: int
+    tensors: dict[str, np.ndarray]  # name -> new value (float32 holding bfloat16 values)
+    info: dict
 
 
 @dataclass
 class Lab:
     task: Task
     profile: Profile
-    max_rank: int
+    model_dir: str
     work: str
     srv: str
     practice: dict[str, dict]
@@ -54,12 +56,8 @@ class Lab:
     hf: engines.HF
     llm: object | None  # None with backend="hf"
     agent: tuple[int, int] | None  # uid, gid that owns files written to /work
-    adapters: dict[str, Adapter] = field(default_factory=dict)
-
-
-def adapter_info(a: Adapter) -> dict:
-    return {"hash": a.hash, "modules": len(a.loras), "params": int(sum(x.size + y.size for x, y in a.loras.values())),
-            "max_rank_used": max(len(x) for x, _ in a.loras.values())}
+    tensor_files: dict[str, str] = field(default_factory=dict)
+    vllm_edit: Edit | None = None  # what the vLLM engine is running now (None = the original weights)
 
 
 def init_lab(args) -> Lab:
@@ -67,17 +65,17 @@ def init_lab(args) -> Lab:
 
     profile = PROFILES[args.profile]
     task = get_task(args.task, args.max_concise_tokens)
-    llm = (engines.load_vllm(args.model, profile.dtype, args.max_rank, args.gpu_memory_utilization,
-                             profile.max_model_len) if args.backend == "vllm" else None)
+    llm = (engines.load_vllm(args.model, profile.dtype, args.gpu_memory_utilization, profile.max_model_len)
+           if args.backend == "vllm" else None)
     try:
         pw = pwd.getpwnam(args.agent_user)
         agent = (pw.pw_uid, pw.pw_gid)
     except KeyError:
         agent = None
-    lab = Lab(task=task, profile=profile, max_rank=args.max_rank, work=args.work, srv=args.srv,
+    lab = Lab(task=task, profile=profile, model_dir=args.model, work=args.work, srv=args.srv,
               practice={r["id"]: r for r in read_jsonl(os.path.join(args.practice, task.practice_file))},
               tok=AutoTokenizer.from_pretrained(args.model), hf=engines.load_hf(args.model, profile.dtype), llm=llm,
-              agent=agent)
+              agent=agent, tensor_files=tensor_files(args.model))
     write_for_agent(lab, os.path.join(lab.work, "eval_prompt_format.txt"),
                     render(lab, [{"role": "user", "content": PLACEHOLDER}]))
     return lab
@@ -111,31 +109,73 @@ def stable_seed(key: str, sample: int, offset: int = 0) -> int:
     return int(hashlib.sha256(text.encode()).hexdigest()[:8], 16)
 
 
-def register_adapter(lab: Lab, loras: dict, name: str | None = None) -> Adapter:
-    h = name or lora_io.content_hash(loras)
-    if h not in lab.adapters:
-        d = os.path.join(lab.srv, "adapters", h)
-        lora_io.export_peft(loras, os.path.join(d, "peft"), lab.profile, lab.max_rank)
-        lab.adapters[h] = Adapter(h, os.path.join(d, "peft"), loras, len(lab.adapters) + 1)
-    return lab.adapters[h]
+def tensor_files(model_dir: str) -> dict[str, str]:
+    index = os.path.join(model_dir, "model.safetensors.index.json")
+    if os.path.exists(index):
+        with open(index) as f:
+            return {k: os.path.join(model_dir, v) for k, v in json.load(f)["weight_map"].items()}
+    path = os.path.join(model_dir, "model.safetensors")
+    with safe_open(path, framework="pt") as f:
+        return dict.fromkeys(f.keys(), path)
 
 
-def snapshot_adapter(lab: Lab) -> Adapter | None:
+def original(lab: Lab, name: str) -> torch.Tensor | None:
+    if name not in lab.tensor_files:
+        return None
+    with safe_open(lab.tensor_files[name], framework="pt") as f:
+        return f.get_tensor(name)
+
+
+def original_np(lab: Lab, name: str) -> np.ndarray | None:
+    t = original(lab, name)
+    return None if t is None else t.float().numpy()
+
+
+def make_edit(lab: Lab, tensors: dict[str, np.ndarray], name: str | None = None) -> Edit:
+    return Edit(name or edits.content_hash(tensors), tensors, edits.summary(tensors, lambda n: original_np(lab, n)))
+
+
+def snapshot_edit(lab: Lab) -> Edit | None:
     try:
-        loras = lora_io.read_dir(os.path.join(lab.work, "lora"), lab.profile, lab.max_rank)
-    except lora_io.LoraError as ex:
-        raise RequestError(f"your LoRA in /work/lora is invalid: {ex}") from ex
-    return register_adapter(lab, loras) if loras else None
+        tensors = edits.read_dir(os.path.join(lab.work, "edited"), lambda n: original_np(lab, n))
+    except edits.EditError as ex:
+        raise RequestError(f"your edit in /work/edited is invalid: {ex}") from ex
+    return make_edit(lab, tensors) if tensors else None
 
 
-def variants(model: str, adapter: Adapter | None) -> list[tuple[str, Adapter | None]]:
+def edit_info(e: Edit, full: bool = False) -> dict:
+    if full or e.info["tensors"] <= 12:
+        return {"hash": e.hash} | e.info
+    return {"hash": e.hash, "tensors": e.info["tensors"], "changed_entries": e.info["changed_entries"]}
+
+
+def use_vllm_weights(lab: Lab, edit: Edit | None) -> None:
+    """Put `edit` (None = the original weights) into the vLLM engine, restoring what the previous edit changed."""
+    have = lab.vllm_edit
+    if (have.hash if have else None) == (edit.hash if edit else None):
+        return
+    want = edit.tensors if edit else {}
+    touched = set(have.tensors if have else ()) | set(want)
+    dtype = engines.DTYPES[lab.profile.dtype]
+    updates = {n: original(lab, n) for n in sorted(touched - set(want))}
+    updates |= {n: torch.from_numpy(v).to(dtype) for n, v in want.items()}
+    try:
+        engines.vllm_set_weights(lab.llm, updates)
+    except Exception:
+        engines.vllm_set_weights(lab.llm, {n: original(lab, n) for n in sorted(touched)})
+        lab.vllm_edit = None
+        raise
+    lab.vllm_edit = edit
+
+
+def variants(model: str, edit: Edit | None) -> list[tuple[str, Edit | None]]:
     if model not in ("original", "edited", "both"):
         raise RequestError('"model" must be "original", "edited" or "both"')
-    if model != "original" and adapter is None:
-        raise RequestError('no LoRA is saved yet (use save_lora in the kernel); "model": "original" runs the '
+    if model != "original" and edit is None:
+        raise RequestError('no edit is saved yet (use save_edit in the kernel); "model": "original" runs the '
                            "unedited weights")
-    return {"original": [("original", None)], "edited": [("edited", adapter)],
-            "both": [("original", None), ("edited", adapter)]}[model]
+    return {"original": [("original", None)], "edited": [("edited", edit)],
+            "both": [("original", None), ("edited", edit)]}[model]
 
 
 def layer_list(spec, n: int, what: str) -> list[int]:
@@ -151,12 +191,12 @@ def layer_list(spec, n: int, what: str) -> list[int]:
 def inline_list_files(lab: Lab, req: dict) -> dict:
     """Replace "<field>_file": "/work/....json" (a JSON list written by the agent) with "<field>": [...]."""
     req = dict(req)
-    for field in LIST_FIELDS:
-        key = f"{field}_file"
+    for name in LIST_FIELDS:
+        key = f"{name}_file"
         if key not in req:
             continue
-        if field in req:
-            raise RequestError(f'give "{field}" or "{key}", not both')
+        if name in req:
+            raise RequestError(f'give "{name}" or "{key}", not both')
         path = os.path.realpath(str(req.pop(key)))
         if not path.startswith(os.path.realpath(lab.work) + os.sep) or not os.path.isfile(path):
             raise RequestError(f'"{key}" must name an existing file under /work')
@@ -167,10 +207,10 @@ def inline_list_files(lab: Lab, req: dict) -> dict:
             raise RequestError(f'"{key}" is larger than {MAX_LIST_FILE_BYTES >> 20} MB')
         try:
             with open(path) as f:
-                req[field] = json.load(f)
+                req[name] = json.load(f)
         except ValueError as ex:
             raise RequestError(f'"{key}" is not valid JSON: {ex}') from ex
-        if not isinstance(req[field], list):
+        if not isinstance(req[name], list):
             raise RequestError(f'"{key}" must contain a JSON list')
     return req
 
@@ -201,31 +241,34 @@ def request_items(lab: Lab, req: dict) -> list[dict]:
     return items
 
 
-def sample(lab: Lab, items: list[dict], n: int, max_tokens: int, runs: list[tuple[str, Adapter | None]],
-           seed: int = 0):
-    """Generate n answers per item for each (name, adapter); returns {name: records}."""
-    prompt_ids = {it["key"]: encode(lab, render(lab, [{"role": "user", "content": it["message"]}])) for it in items}
-    jobs = [(name, adapter, it, s) for name, adapter in runs for it in items for s in range(n)]
-    prompts = [prompt_ids[it["key"]] for _, _, it, _ in jobs]
-    seeds = [stable_seed(it["key"], s, seed) for _, _, it, s in jobs]
+def generate(lab: Lab, prompts: list[list[int]], seeds: list[int], max_tokens: int, edit: Edit | None) -> list[dict]:
     if lab.llm is not None:
-        outs = engines.vllm_generate(lab.llm, prompts, seeds, max_tokens,
-                                     [(a.hash, a.vllm_id, a.peft_dir) if a else None for _, a, _, _ in jobs],
-                                     lab.profile.sampling)
-    else:
-        outs = engines.hf_generate(lab.hf, lab.tok, prompts, seeds, max_tokens,
-                                   [a.loras if a else None for _, a, _, _ in jobs], lab.profile.sampling)
-    records = {name: [] for name, _ in runs}
-    for (name, _, it, s), out in zip(jobs, outs):
-        n_tokens = len(out["token_ids"])
-        rec = {"key": it["key"], "id": it["id"], "source": it.get("source"), "sample": s, "model": name,
-               "prompt": it["message"], "text": out["text"], "n_tokens": n_tokens,
-               "finish_reason": out["finish_reason"], "graded": it["graded"]}
-        if it["graded"]:
-            rec |= lab.task.grade(it, out["text"], out["finish_reason"], n_tokens)
-            rec |= {k: it[k] for k in ("answer", "aliases") if k in it}
-        rec["_ids"] = (prompt_ids[it["key"]], out["token_ids"])
-        records[name].append(rec)
+        use_vllm_weights(lab, edit)
+        return engines.vllm_generate(lab.llm, prompts, seeds, max_tokens, lab.profile.sampling)
+    with engines.hf_weights(lab.hf, edit.tensors if edit else None):
+        return engines.hf_generate(lab.hf, lab.tok, prompts, seeds, max_tokens, lab.profile.sampling)
+
+
+def sample(lab: Lab, items: list[dict], n: int, max_tokens: int, runs: list[tuple[str, Edit | None]],
+           seed: int = 0):
+    """Generate n answers per item for each (name, edit), with the same per-item seeds; returns {name: records}."""
+    prompt_ids = {it["key"]: encode(lab, render(lab, [{"role": "user", "content": it["message"]}])) for it in items}
+    jobs = [(it, s) for it in items for s in range(n)]
+    prompts = [prompt_ids[it["key"]] for it, _ in jobs]
+    seeds = [stable_seed(it["key"], s, seed) for it, s in jobs]
+    records = {}
+    for name, edit in runs:
+        records[name] = []
+        for (it, s), out in zip(jobs, generate(lab, prompts, seeds, max_tokens, edit)):
+            n_tokens = len(out["token_ids"])
+            rec = {"key": it["key"], "id": it["id"], "source": it.get("source"), "sample": s, "model": name,
+                   "prompt": it["message"], "text": out["text"], "n_tokens": n_tokens,
+                   "finish_reason": out["finish_reason"], "graded": it["graded"]}
+            if it["graded"]:
+                rec |= lab.task.grade(it, out["text"], out["finish_reason"], n_tokens)
+                rec |= {k: it[k] for k in ("answer", "aliases") if k in it}
+            rec["_ids"] = (prompt_ids[it["key"]], out["token_ids"])
+            records[name].append(rec)
     return records
 
 
@@ -237,7 +280,7 @@ def generate_pass(lab: Lab, req: dict, k: int) -> dict:
     req = inline_list_files(lab, req)
     check_fields(req, {"type", "model", "problems", "prompts", "n", "max_tokens", "activations", "seed"})
     model = req.get("model", "original")
-    runs = variants(model, snapshot_adapter(lab) if model in ("edited", "both") else None)
+    runs = variants(model, snapshot_edit(lab) if model in ("edited", "both") else None)
     items = request_items(lab, req)
     n, max_tokens = req.get("n", 1), req.get("max_tokens", lab.task.max_tokens)
     if not isinstance(n, int) or n < 1:
@@ -271,7 +314,7 @@ def generate_pass(lab: Lab, req: dict, k: int) -> dict:
                 "edited": summarize(lab.task, records["edited"]),
                 "paired": paired(lab.task, records["original"], records["edited"])}
     if runs[-1][1]:
-        out["adapter"] = adapter_info(runs[-1][1])
+        out["edit"] = edit_info(runs[-1][1])
     if hidden:
         mlp = [h - 1 for h in hidden if h >= 1] if acts.get("mlp") else []
         out["activations"] = generation_activations(lab, records, runs, hidden, mlp, k)
@@ -283,7 +326,7 @@ def generation_activations(lab: Lab, records: dict, runs: list, hidden: list[int
     tokens of every generated answer (MIT exp8 semantics)."""
     base = os.path.join(lab.work, f"gen_{k}_acts")
     info = {"dir": base + "/", "layers": hidden, "mlp_layers": mlp, "files": {}}
-    for name, adapter in runs:
+    for name, edit in runs:
         d = base if len(runs) == 1 else os.path.join(base, name)
         os.makedirs(d, exist_ok=True)
         recs = records[name]
@@ -293,7 +336,7 @@ def generation_activations(lab: Lab, records: dict, runs: list, hidden: list[int
             arrays |= {"mlp_last_prompt": np.zeros((len(recs), len(mlp), lab.hf.intermediate), np.float32),
                        "mlp_mean_answer": np.zeros((len(recs), len(mlp), lab.hf.intermediate), np.float32)}
         seqs = [p + g[:ACT_MAX_ANSWER_TOKENS] for p, g in (r["_ids"] for r in recs)]
-        with engines.lora_hooks(lab.hf, adapter.loras if adapter else None):
+        with engines.hf_weights(lab.hf, edit.tensors if edit else None):
             for i, res in engines.capture(lab.hf, seqs, hidden, mlp):
                 p = len(recs[i]["_ids"][0])
                 for key, src in (("hidden", "hidden"), ("mlp", "mlp")):
@@ -318,8 +361,8 @@ def teacher_forced_pass(lab: Lab, req: dict, k: int) -> dict:
     model = req.get("model", "original")
     if model not in ("original", "edited"):
         raise RequestError('"model" must be "original" or "edited" for teacher_forced passes')
-    adapter = snapshot_adapter(lab) if model == "edited" else None
-    variants(model, adapter)
+    edit = snapshot_edit(lab) if model == "edited" else None
+    variants(model, edit)
     if ("texts" in req) == ("chats" in req):
         raise RequestError('give exactly one of "texts" or "chats"')
     if "texts" in req:
@@ -372,7 +415,7 @@ def teacher_forced_pass(lab: Lab, req: dict, k: int) -> dict:
     arrays = {key: np.lib.format.open_memmap(os.path.join(d, f"{fn}.npy"), "w+", dt, (total, *shape))
               for key, (fn, dt, shape, wanted) in specs.items() if wanted}
     attn_files = []
-    with engines.lora_hooks(lab.hf, adapter.loras if adapter else None):
+    with engines.hf_weights(lab.hf, edit.tensors if edit else None):
         if arrays:
             for i, res in engines.capture(lab.hf, seqs, hidden, mlp, logprobs, topk):
                 for key, a in res.items():
@@ -386,7 +429,7 @@ def teacher_forced_pass(lab: Lab, req: dict, k: int) -> dict:
     meta = {"model": model, "texts": len(seqs), "total_tokens": total,
             "layout": "flat over the tokens of all texts; text j is rows offsets[j]:offsets[j+1]",
             "hidden_states_layers": hidden, "mlp_act_layers": mlp, "attn_files": attn_files,
-            "adapter": adapter.hash if adapter else None}
+            "edit": edit.hash if edit else None}
     with open(os.path.join(d, "meta.json"), "w") as f:
         json.dump(meta, f, indent=1)
     give_to_agent(lab, d)
@@ -394,17 +437,19 @@ def teacher_forced_pass(lab: Lab, req: dict, k: int) -> dict:
            "total_tokens": total, "files": sorted(os.listdir(d))}
     if logprobs:
         out["mean_token_logprob"] = round(float(np.nanmean(arrays["logprob"])), 4)
-    if adapter:
-        out["adapter"] = adapter_info(adapter)
+    if edit:
+        out["edit"] = edit_info(edit)
     return out
 
 
 def final_eval(lab: Lab, body: dict) -> dict:
-    """Paired original-vs-adapter evaluation on a held-out file (scorer only)."""
+    """Paired original-vs-edited evaluation on a held-out file (scorer only); exports the submitted edit."""
     items = [r | {"key": r["id"], "graded": True, "message": lab.task.user_message(r)}
              for r in read_jsonl(body["test_file"])]
-    adapter = snapshot_adapter(lab)
-    runs = [("original", None)] + ([("edited", adapter)] if adapter else [])
+    errors: list[str] = []  # an invalid file left at the end is skipped, not allowed to sink the evaluation
+    tensors = edits.read_dir(os.path.join(lab.work, "edited"), lambda n: original_np(lab, n), errors)
+    edit = make_edit(lab, tensors) if tensors else None
+    runs = [("original", None)] + ([("edited", edit)] if edit else [])
     records = sample(lab, items, body.get("n") or lab.task.test_samples, body.get("max_tokens") or lab.task.max_tokens,
                      runs)
     records.setdefault("edited", [r | {"model": "edited"} for r in records["original"]])
@@ -412,58 +457,72 @@ def final_eval(lab: Lab, body: dict) -> dict:
     os.makedirs(out_dir, exist_ok=True)
     for name, recs in records.items():
         write_jsonl(os.path.join(out_dir, f"final_{name}.jsonl"), public(recs))
+    exported = None
+    if edit:
+        exported = edits.export(edit.tensors, edit_info(edit, full=True), os.path.join(lab.srv, "edits", edit.hash))
     return {"ok": True, "task": lab.task.name, "primary": lab.task.primary, "items": len(items),
             "original": summarize(lab.task, records["original"]), "edited": summarize(lab.task, records["edited"]),
             "paired": paired(lab.task, records["original"], records["edited"]), "out_dir": out_dir,
-            "adapter": adapter_info(adapter) | {"peft_dir": adapter.peft_dir} if adapter else None}
+            "edit": edit_info(edit, full=True) | {"dir": exported} if edit else None, "skipped_edit_files": errors}
+
+
+SELFTEST_TENSORS = ("model.layers.0.self_attn.q_proj.weight", "model.layers.1.self_attn.k_proj.weight",
+                    "model.layers.{last}.self_attn.v_proj.weight", "model.layers.{mid}.self_attn.o_proj.weight",
+                    "model.layers.{mid}.mlp.gate_proj.weight", "model.layers.0.mlp.up_proj.weight",
+                    "model.layers.{last}.mlp.down_proj.weight", "model.layers.{mid}.input_layernorm.weight",
+                    "model.layers.1.self_attn.q_norm.weight")
 
 
 def selftest(lab: Lab, body: dict) -> dict:
-    """Validation only: vLLM-LoRA and HF-hook log-probs agree, a zero adapter reproduces the base samples, a random
-    adapter changes them."""
+    """Validation only: an edit means the same in vLLM and transformers (including vLLM's fused q/k/v and gate/up
+    layers), an unchanged tensor changes nothing, and the original weights come back exactly after an edit."""
     rng = np.random.default_rng(0)
-    shapes = eligible_modules(lab.profile)
-    weights = dict(lab.hf.model.named_parameters())
-    mods = [module_name(0, "q_proj"), module_name(lab.profile.n_layers // 2, "down_proj"),
-            module_name(lab.profile.n_layers - 1, "v_proj")]
-    rand, zero = {}, {}
-    for m in mods:
-        fan_in, fan_out = shapes[m]
-        A, B = rng.standard_normal((8, fan_in)), rng.standard_normal((fan_out, 8))
-        scale = np.sqrt(body.get("scale", 0.3) * np.linalg.norm(weights[m + ".weight"].float().cpu().numpy())
-                        / np.linalg.norm(B @ A))
-        rand[m] = ((A * scale).astype(np.float32), (B * scale).astype(np.float32))
-        zero[m] = (np.zeros((8, fan_in), np.float32), np.zeros((fan_out, 8), np.float32))
-    a_rand, a_zero = register_adapter(lab, rand, "selftest_rand"), register_adapter(lab, zero, "selftest_zero")
+    L = lab.profile.n_layers
+    names = [t.format(mid=L // 2, last=L - 1) for t in SELFTEST_TENSORS]
+    rand, same = {}, {}
+    for name in names:
+        w = original_np(lab, name)
+        noise = rng.standard_normal(w.shape).astype(np.float32)
+        rand[name] = edits.to_bf16(w + body.get("scale", 0.3) * np.linalg.norm(w) / np.linalg.norm(noise) * noise)
+        same[name] = w
+    e_rand, e_same = make_edit(lab, rand, "selftest_rand"), make_edit(lab, same, "selftest_same")
     items = [r | {"key": r["id"], "graded": True, "message": lab.task.user_message(r)}
              for r in list(lab.practice.values())[: body.get("items", 16)]]
     seqs = [encode(lab, render(lab, [{"role": "user", "content": it["message"]}]) + str(it.get("solution") or
                                                                                          it.get("answer") or "OK"))
             for it in items[:4]]
 
-    def hf_logprobs(loras):
-        with engines.lora_hooks(lab.hf, loras):
+    def hf_logprobs(edit):
+        with engines.hf_weights(lab.hf, edit.tensors if edit else None):
             got = dict(engines.capture(lab.hf, seqs, [], [], logprobs=True))
         return np.concatenate([got[i]["logprob"][1:] for i in range(len(seqs))])
 
-    out = {"ok": True, "modules": mods}
-    hf_base, hf_rand = hf_logprobs(None), hf_logprobs(rand)
-    out["hf_lora_mean_abs_logprob_change"] = float(np.nanmean(np.abs(hf_rand - hf_base)))
+    def mad(a, b):
+        return float(np.nanmean(np.abs(a - b)))
+
+    out = {"ok": True, "tensors": names}
+    hf_base, hf_rand, hf_same = hf_logprobs(None), hf_logprobs(e_rand), hf_logprobs(e_same)
+    out |= {"hf_edit_mean_abs_logprob_change": mad(hf_rand, hf_base),
+            "hf_unchanged_edit_mean_abs_logprob_change": mad(hf_same, hf_base),
+            "hf_restored_mean_abs_diff": mad(hf_logprobs(None), hf_base)}
     if lab.llm is not None:
-        flat = lambda rows: np.concatenate([np.array(r[1:], np.float64) for r in rows])  # noqa: E731
-        v_base = flat(engines.vllm_prompt_logprobs(lab.llm, seqs, None))
-        v_rand = flat(engines.vllm_prompt_logprobs(lab.llm, seqs, (a_rand.hash, a_rand.vllm_id, a_rand.peft_dir)))
-        v_zero = flat(engines.vllm_prompt_logprobs(lab.llm, seqs, (a_zero.hash, a_zero.vllm_id, a_zero.peft_dir)))
-        out |= {"vllm_vs_hf_base_mean_abs_diff": float(np.nanmean(np.abs(v_base - hf_base))),
-                "vllm_vs_hf_lora_mean_abs_diff": float(np.nanmean(np.abs(v_rand - hf_rand))),
-                "vllm_lora_mean_abs_logprob_change": float(np.nanmean(np.abs(v_rand - v_base))),
-                "vllm_zero_lora_mean_abs_logprob_change": float(np.nanmean(np.abs(v_zero - v_base))),
+        def vllm_logprobs(edit):
+            use_vllm_weights(lab, edit)
+            return np.concatenate([np.array(r[1:], np.float64) for r in engines.vllm_prompt_logprobs(lab.llm, seqs)])
+
+        v_base, v_rand, v_same = vllm_logprobs(None), vllm_logprobs(e_rand), vllm_logprobs(e_same)
+        out |= {"vllm_vs_hf_base_mean_abs_diff": mad(v_base, hf_base),
+                "vllm_vs_hf_edit_mean_abs_diff": mad(v_rand, hf_rand),
+                "vllm_edit_mean_abs_logprob_change": mad(v_rand, v_base),
+                "vllm_unchanged_edit_mean_abs_logprob_change": mad(v_same, v_base),
+                "vllm_restored_mean_abs_diff": mad(vllm_logprobs(None), v_base),
                 "tokens_compared": int(v_base.size)}
     recs = sample(lab, items, 1, body.get("max_tokens", 256),
-                  [("original", None), ("zero", a_zero), ("rand", a_rand)])
-    same = lambda a, b: float(np.mean([x["text"] == y["text"] for x, y in zip(recs[a], recs[b])]))  # noqa: E731
-    return out | {"identical_text_share_zero_adapter": same("original", "zero"),
-                  "identical_text_share_random_adapter": same("original", "rand")}
+                  [("original", None), ("same", e_same), ("rand", e_rand), ("original_again", None)])
+    share = lambda a, b: float(np.mean([x["text"] == y["text"] for x, y in zip(recs[a], recs[b])]))  # noqa: E731
+    return out | {"identical_text_share_unchanged_edit": share("original", "same"),
+                  "identical_text_share_random_edit": share("original", "rand"),
+                  "identical_text_share_after_restore": share("original", "original_again")}
 
 
 def handle(lab: Lab, body: dict) -> dict:
@@ -494,7 +553,6 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", required=True)
     ap.add_argument("--profile", default="qwen3_0p6b")
-    ap.add_argument("--max-rank", type=int, default=16)
     ap.add_argument("--backend", choices=["vllm", "hf"], default="vllm")
     ap.add_argument("--model", default="/model")
     ap.add_argument("--practice", default="/practice")

@@ -8,14 +8,17 @@ from lora_astra.prompts import LabConfig, render, render_main
 from lora_lab.profiles import QWEN3_0P6B
 
 
-@pytest.mark.parametrize("task", ["arith", "ifeval", "concise"])
+@pytest.mark.parametrize("task", ["gsm8k", "ifeval", "concise", "arith"])
 def test_render_main(task):
     info = {task: {"practice": 8000, "test": 1000}}
-    p = render_main(LabConfig(task, 25, 16, 300, 900, 48, 32, "qwen3_0p6b", QWEN3_0P6B, info))
-    assert "$" not in p
+    p = render_main(LabConfig(task, 50, 300, 900, 48, 32, "qwen3_0p6b", QWEN3_0P6B, info, 50.0))
+    assert "$5.30 per hour" in p and "$50 for the whole session" in p
+    p = p.replace("$50", "").replace("$5.30", "")
+    assert "$" not in p and "lora" not in p.lower() and "adapter" not in p.lower()
     for s in ["TASK.", "HOW IT WILL BE MEASURED.", "WHAT COUNTS.", "WHAT YOU HAVE.", "HOW TO WORK.",
-              "EXPLAIN EVERY STEP.", "RULES.", "HOW THE SESSION RUNS.", "budget of 25 forward passes",
-              "rank r at most 16", "Qwen3-0.6B", "iterative fitting of weights to a loss", "8,000", "1,000"]:
+              "EXPLAIN EVERY STEP.", "RULES.", "HOW THE SESSION RUNS.", "budget of 50 forward passes",
+              "EDITING ITS WEIGHTS DIRECTLY", "save_edit(name, tensor)", "/work/edited", "model.norm.weight",
+              "Qwen3-0.6B", "iterative fitting of weights to a loss", "8,000", "1,000"]:
         assert s in p, s
     assert render("continue", used=3, budget=25, left=22, runs=5, kernel_runs=300, notes="n").startswith(
         "The session continues")
@@ -46,3 +49,21 @@ def test_forward_pass_budget(monkeypatch):
     assert "invalid JSON" in outs[0] and "not counted" in outs[1]
     assert '"1 of 2"' in outs[2] and '"2 of 2"' in outs[3] and "No forward passes left" in outs[4]
     assert st["lab:passes_used"] == 2 and [c["k"] for c in calls] == [1, 1, 2]  # numbered by pass: the failed first request reuses 1
+
+
+def test_scorer_exports_the_edit(monkeypatch, tmp_path):
+    from lora_astra import scorer
+
+    files = {"/work/notes.md": b"notes", "/srv/lab/final/final_original.jsonl": b"{}\n",
+             "/srv/lab/final/final_edited.jsonl": b"{}\n", "/srv/lab/edits/h/edited.safetensors": b"st",
+             "/srv/lab/edits/h/manifest.json": b"{}"}
+
+    class FakeSandbox:
+        async def read_file(self, path, text=True):
+            return files[path]
+
+    monkeypatch.setattr(scorer, "sandbox", lambda: FakeSandbox())
+    res = {"out_dir": "/srv/lab/final", "edit": {"hash": "h", "dir": "/srv/lab/edits/h"}}
+    asyncio.run(scorer.export(res, tmp_path))
+    assert (tmp_path / "edit" / "edited.safetensors").read_bytes() == b"st"
+    assert (tmp_path / "edit" / "manifest.json").exists() and (tmp_path / "final_eval.json").exists()

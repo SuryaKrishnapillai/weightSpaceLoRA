@@ -58,8 +58,8 @@ def setup_lab(cfg: LabConfig, backend: str = "vllm", gpu_memory_utilization: flo
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         if cfg.max_cost_usd is not None:
             start_budget(cfg.max_cost_usd, cfg.gpu_usd_per_hour)  # the GPU is billed from here
-        args = [cfg.task, cfg.profile_name, cfg.max_rank, backend, cfg.kernel_timeout, cfg.kernel_mem_gb,
-                cfg.max_concise_tokens, gpu_memory_utilization]
+        args = [cfg.task, cfg.profile_name, backend, cfg.kernel_timeout, cfg.kernel_mem_gb, cfg.max_concise_tokens,
+                gpu_memory_utilization]
         r = await sandbox().exec(["bash", f"{LAB}/lora_lab/sh/setup.sh", *map(str, args)], timeout=900,
                                  timeout_retry=False)
         if r.returncode != 0:

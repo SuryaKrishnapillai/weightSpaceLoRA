@@ -1,6 +1,6 @@
 """Build practice pools (baked into the sandbox image) and held-out test sets (host only).
 
-    uv run python scripts/build_data.py [--tasks arith,ifeval,concise] [--arith-difficulty 8]
+    uv run python scripts/build_data.py [--tasks gsm8k,ifeval,concise,arith] [--arith-difficulty 8]
 
 A practice item is dropped if its normalized text equals, or shares a 13-word window with, a test item (as in
 MIT's practice35.py)."""
@@ -53,6 +53,29 @@ def build_arith(difficulty: int) -> dict:
 Practice problems (none is in the evaluation; same generator and difficulty {difficulty}, different seed). Fields: id,
 source (arith_chain / arith_linear / arith_word), difficulty, problem, answer (an integer), solution (step by step).
 """) | {"difficulty": difficulty}
+
+
+def build_gsm8k() -> dict:
+    """openai/gsm8k (main): the test split is the evaluation, the train split the practice pool (MIT exp8's
+    practice35.py: answer = the number after ####, solution = the text before it)."""
+    from datasets import load_dataset
+
+    def rows(split: str) -> list[dict]:
+        out = []
+        for i, r in enumerate(load_dataset("openai/gsm8k", "main", split=split)):
+            solution, answer = r["answer"].split("####")
+            out.append({"id": f"gsm8k_{split}_{i}", "source": "gsm8k", "problem": r["question"].strip(),
+                        "answer": answer.strip().replace(",", ""), "solution": solution.strip()})
+        return out
+
+    test, train = rows("test"), rows("train")
+    keep = set(decontaminate([r["problem"] for r in train], [t["problem"] for t in test]))
+    practice = [r for r in train if r["problem"] in keep]
+    return save("gsm8k", "gsm8k_train.jsonl", practice, test, """
+Practice problems (none is in the evaluation): the GSM8K training split, minus problems that share a 13-word window
+with a test problem. Fields: id, source, problem, answer (a number), solution (the reference solution, with <<...>>
+calculator annotations).
+""")
 
 
 LONG_FORM = ["Write an essay about the following: ", "Write a blog post about the following: ",
@@ -124,12 +147,13 @@ normalization).
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tasks", default="arith,ifeval,concise")
+    ap.add_argument("--tasks", default="gsm8k,ifeval,concise,arith")
     ap.add_argument("--arith-difficulty", type=int, default=8)  # calibrated: base accuracy ~53%
     args = ap.parse_args()
     TEST.mkdir(parents=True, exist_ok=True)
     info = json.loads(INFO.read_text()) if INFO.exists() else {}
-    builders = {"arith": lambda: build_arith(args.arith_difficulty), "ifeval": build_ifeval, "concise": build_concise}
+    builders = {"gsm8k": build_gsm8k, "arith": lambda: build_arith(args.arith_difficulty), "ifeval": build_ifeval,
+                "concise": build_concise}
     for t in args.tasks.split(","):
         info[t] = builders[t]()
         print(t, info[t], flush=True)

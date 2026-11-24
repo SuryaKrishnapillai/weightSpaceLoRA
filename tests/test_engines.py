@@ -1,45 +1,38 @@
-"""The adapter means the same everywhere: HF hooks == merged fp32 weights == PEFT loading our export."""
+"""An edit means the same everywhere: swapped-in tensors == a model loaded with the edited weights, and the
+original weights come back exactly."""
 
 import numpy as np
 import pytest
 import torch
 
 from conftest import tiny_model_dir
-from lora_lab import engines, lora_io
-from lora_lab.profiles import QWEN3_TINY_TEST as P
+from lora_lab import engines
 
 pytestmark = pytest.mark.slow
 
 
-def test_hooks_merged_and_peft_agree(tmp_path):
-    from peft import PeftModel
+def test_swapped_weights_match_edited_model_and_restore():
     from transformers import AutoModelForCausalLM
 
     path = tiny_model_dir()
     hf = engines.load_hf(path, "float32")
     rng = np.random.default_rng(0)
-    weights = dict(hf.model.named_parameters())
-    loras = {}
-    for m, r in [("model.layers.0.self_attn.q_proj", 1), ("model.layers.1.mlp.down_proj", 3),
-                 ("model.layers.1.self_attn.v_proj", 4), ("model.layers.0.mlp.gate_proj", 2)]:
-        out_f, in_f = weights[m + ".weight"].shape
-        loras[m] = ((rng.standard_normal((r, in_f)) * 0.3).astype(np.float32),
-                    (rng.standard_normal((out_f, r)) * 0.3).astype(np.float32))
+    params = dict(hf.model.named_parameters())
+    names = ["model.layers.0.self_attn.q_proj.weight", "model.layers.1.mlp.down_proj.weight",
+             "model.layers.1.input_layernorm.weight"]
+    edit = {n: (params[n].detach().numpy() + 0.3 * rng.standard_normal(params[n].shape)).astype(np.float32)
+            for n in names}
     ids = torch.tensor([[1, 50, 300, 7000, 12, 99, 4]])
     with torch.inference_mode():
         base = hf.model(ids).logits
-        with engines.lora_hooks(hf, loras):
-            hooked = hf.model(ids).logits
-        assert (hooked - base).abs().max() > 1e-3
-
-        merged = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float32)
-        for m, (A, B) in loras.items():
-            dict(merged.named_parameters())[m + ".weight"].data += torch.from_numpy(B @ A)
-        torch.testing.assert_close(hooked, merged(ids).logits, rtol=1e-4, atol=1e-4)
-
-        out = lora_io.export_peft(loras, str(tmp_path / "peft"), P, 8)
-        peft = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(path, dtype=torch.float32), out)
-        torch.testing.assert_close(peft(ids).logits, hooked, rtol=1e-4, atol=1e-4)
+        with engines.hf_weights(hf, edit):
+            swapped = hf.model(ids).logits
+        assert torch.equal(hf.model(ids).logits, base)  # restored exactly
+        assert (swapped - base).abs().max() > 1e-3
+        reference = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float32)
+        for n, v in edit.items():
+            dict(reference.named_parameters())[n].data.copy_(torch.from_numpy(v))
+        torch.testing.assert_close(swapped, reference(ids).logits, rtol=1e-5, atol=1e-5)
 
 
 def test_capture_matches_single_forward():

@@ -1,4 +1,4 @@
-"""Infrastructure checks on the sandbox without an agent: tools, budgets, isolation and LoRA plumbing."""
+"""Infrastructure checks on the sandbox without an agent: tools, budgets, isolation and weight-edit plumbing."""
 
 import json
 
@@ -15,14 +15,17 @@ from .tools import call_fwd, forward_pass_tool, passes_used, python_tool
 
 KERNEL_CHECKS = r'''
 import subprocess
-m = sorted(n for n in ELIGIBLE if n.endswith("mlp.down_proj"))[-1]
-W = load_original(m + ".weight")
+m = sorted(n for n in NAMES if n.endswith("mlp.down_proj.weight"))[-1]
+W = load_original(m)
 torch.manual_seed(0)
-A, B = torch.randn(4, W.shape[1]) * 0.01, torch.randn(W.shape[0], 4) * 0.01
-save_lora(m, A, B)
-res = {"load_matches": bool(torch.allclose(load(m + ".weight"), W + B @ A, atol=1e-6)), "loras": loras()}
-for name, call in [("frozen_refused", lambda: save_lora("model.embed_tokens", A, B)),
-                   ("rank_refused", lambda: save_lora(m, torch.randn(99, W.shape[1]), torch.randn(W.shape[0], 99))),
+new = W.clone()
+new[:, :64] += 0.05 * torch.randn(W.shape[0], 64)
+msg = save_edit(m, new)
+res = {"load_matches": bool(torch.equal(load(m), new.to(torch.bfloat16).float())), "edited": edited(),
+       "save_msg_ok": "entries differ" in msg}
+for name, call in [("frozen_refused", lambda: save_edit("model.norm.weight", load_original("model.norm.weight") + 0.1)),
+                   ("scale_refused", lambda: save_edit(m, W * 1.5)),
+                   ("shape_refused", lambda: save_edit(m, W[:, :10])),
                    ("token_unreadable", lambda: open("/srv/lab/requests/x").read()),
                    ("no_transformers", lambda: __import__("transformers")),
                    ("no_gpu_python", lambda: subprocess.run(["/opt/gpu-venv/bin/python", "-c", "1"], check=True))]:
@@ -30,6 +33,7 @@ for name, call in [("frozen_refused", lambda: save_lora("model.embed_tokens", A,
         call(); res[name] = False
     except Exception:
         res[name] = True
+res["refused_kept_previous"] = bool(torch.equal(load(m), new.to(torch.bfloat16).float()))
 res["no_cuda"] = not torch.cuda.is_available()
 res["user"] = subprocess.run(["id", "-un"], capture_output=True, text=True).stdout.strip()
 res["eval_prompt_ok"] = "Q?" in eval_prompt("Q?")
@@ -83,22 +87,30 @@ def smoke_checks(out: dict) -> dict[str, bool]:
     st, fe = out["selftest"], out["final_eval"]
     lines = [line for line in out["kernel_checks"].splitlines() if line.startswith("{")]
     kc = json.loads(lines[-1]) if lines else {}
+    vllm = "tokens_compared" in st
     return {
         "selftest_ok": st.get("ok") is True,
-        # sampled texts can diverge from bf16 noise in vLLM's LoRA kernels, so compare log-probs (vLLM backend)
-        "zero_adapter_matches_base": (st.get("vllm_zero_lora_mean_abs_logprob_change", 1) < 0.01
-                                      if "tokens_compared" in st else st.get("identical_text_share_zero_adapter") == 1),
-        "random_adapter_changes_outputs": (st.get("vllm_lora_mean_abs_logprob_change", 0)
-                                           > 3 * st.get("vllm_vs_hf_base_mean_abs_diff", 1)
-                                           if "tokens_compared" in st else st.get("hf_lora_mean_abs_logprob_change", 0) > 0),
-        "vllm_matches_hf_with_lora": st.get("vllm_vs_hf_lora_mean_abs_diff", 0.0)
-                                     < 2 * st.get("vllm_vs_hf_base_mean_abs_diff", 0.0) + 0.01,
+        "unchanged_edit_changes_nothing": (st.get("vllm_unchanged_edit_mean_abs_logprob_change", 1) < 1e-3 if vllm
+                                           else st.get("hf_unchanged_edit_mean_abs_logprob_change", 1) < 1e-6),
+        "edit_changes_outputs": (st.get("vllm_edit_mean_abs_logprob_change", 0)
+                                 > 3 * st.get("vllm_vs_hf_base_mean_abs_diff", 1) if vllm
+                                 else st.get("hf_edit_mean_abs_logprob_change", 0) > 0),
+        # vLLM's own loader maps q/k/v and gate/up into fused layers: the edited model must agree with transformers
+        "vllm_matches_hf_with_edit": (st.get("vllm_vs_hf_edit_mean_abs_diff", 1)
+                                      < 2 * st.get("vllm_vs_hf_base_mean_abs_diff", 0) + 0.01 if vllm else True),
+        "original_restored_after_edit": (st.get("hf_restored_mean_abs_diff", 1) < 1e-6
+                                         and st.get("vllm_restored_mean_abs_diff", 0) < 1e-3
+                                         and st.get("identical_text_share_after_restore", 0) >= 0.9),
+        "same_seeds_same_text": st.get("identical_text_share_unchanged_edit", 0) >= 0.9
+                                and st.get("identical_text_share_random_edit", 1) < 0.5,
         "kernel_persists": out["persist_2"].startswith("43"),
         "kernel_restarts_on_timeout": "restarted" in out["timeout"],
         "kernel_vars_lost_after_restart": out["after_restart"].startswith("False"),
-        "save_lora_and_load": kc.get("load_matches") is True,
-        "frozen_module_refused": kc.get("frozen_refused") is True,
-        "rank_cap_enforced": kc.get("rank_refused") is True,
+        "save_edit_and_load": kc.get("load_matches") is True and kc.get("save_msg_ok") is True,
+        "frozen_tensor_refused": kc.get("frozen_refused") is True,
+        "scale_only_edit_refused": kc.get("scale_refused") is True,
+        "wrong_shape_refused": kc.get("shape_refused") is True,
+        "refused_edit_keeps_previous": kc.get("refused_kept_previous") is True,
         "agent_cannot_read_srv": kc.get("token_unreadable") is True,
         "agent_has_no_transformers": kc.get("no_transformers") is True,
         "agent_has_no_cuda": kc.get("no_cuda") is True,
@@ -112,7 +124,7 @@ def smoke_checks(out: dict) -> dict[str, bool]:
         "generate_both_paired": '"paired"' in out["gen_both"] and '"activations"' in out["gen_both"],
         "teacher_forced_ok": '"ok": true' in out["teacher_forced"],
         "budget_enforced": out["passes_used"] == 3 and "No forward passes left" in out["over_budget"],
-        "final_eval_ok": fe.get("ok") is True and fe.get("adapter") is not None,
+        "final_eval_ok": fe.get("ok") is True and fe.get("edit") is not None,
     }
 
 
@@ -130,7 +142,7 @@ def smoke_scorer():
 
 
 @task
-def smoke(task: str = "arith", profile: str = "qwen3_0p6b", backend: str = "vllm", kernel_timeout: int = 10,
+def smoke(task: str = "gsm8k", profile: str = "qwen3_0p6b", backend: str = "vllm", kernel_timeout: int = 10,
           sandbox_kind: str = "modal") -> Task:
     cfg = lab_config(task, 3, kernel_runs=6, kernel_timeout=kernel_timeout, kernel_mem_gb=16, profile=profile)
     return Task(dataset=[Sample(id=f"smoke-{task}", input="smoke")], setup=setup_lab(cfg, backend),

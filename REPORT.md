@@ -39,6 +39,18 @@ planned.
 
 ---
 
+> **Update (2026-11-24): direct weight edits.** The harness now asks the agent to edit weights directly, as in MIT's
+> Exp. 8, instead of writing a LoRA.
+> - **Kernel:** `save_edit(name, tensor)` replaces a whole tensor and stores it in bfloat16. MIT's refusals apply:
+>   the final norm, the embedding / output layer, and edits that only multiply a tensor by a constant.
+> - **Forward server:** it copies edited tensors into vLLM, through its own weight loader, and into transformers in
+>   place, and restores the originals afterwards. The smoke selftest checks that the two engines agree on an edited
+>   model and that the originals come back exactly.
+> - **New task, `gsm8k`:** the 7,469 training problems as practice and the 1,319 test problems with 4 samples each.
+>
+> The LoRA runs described below used the earlier harness; a snapshot of that code was saved outside the repository
+> before the change.
+
 ## 1. Starting point: MIT's Exp 8
 
 We followed MIT's *Sparks of Weight-Space Programming* (Takehi, Teoh, Zhang, Khattab, MIT CSAIL, Nov 2026), in

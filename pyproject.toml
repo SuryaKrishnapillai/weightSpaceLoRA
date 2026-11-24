@@ -38,7 +38,7 @@ testpaths = ["tests"]
 addopts = "-q"
 asyncio_default_fixture_loop_scope = "function"
 markers = [
-    "slow: needs torch/transformers/peft and downloads a tiny model",
+    "slow: needs torch/transformers and downloads a tiny model",
     "docker: needs a local docker daemon",
     "modal: needs Modal credentials and spends GPU money",
 ]
@@ -52,7 +52,6 @@ instruction-following-eval = { git = "https://github.com/josejg/instruction_foll
 
 [dependency-groups]
 dev = [
-    "peft>=0.21.2",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.4.1.post1",
     "ruff>=0.17.4",

@@ -1,14 +1,14 @@
-"""vLLM sampling (the agent's LoRA served natively as a LoRARequest) and transformers teacher forcing (the LoRA
-applied with forward hooks adding (x @ A^T) @ B^T in float32: the same update PEFT and vLLM apply)."""
+"""vLLM sampling and transformers teacher forcing. The agent's edit is applied by copying the edited tensors into
+each engine's weights in place (and copying the originals back), so both run exactly the edited model."""
 
 import contextlib
 import math
+import os
 from dataclasses import dataclass
 
 import numpy as np
 import torch
 
-VLLM_RANKS = (1, 8, 16, 32, 64, 128, 256, 320, 512)
 DTYPES = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}
 
 
@@ -33,22 +33,21 @@ def load_hf(model_dir: str, dtype: str) -> HF:
 
 
 @contextlib.contextmanager
-def lora_hooks(hf: HF, loras: dict | None):
-    modules = dict(hf.model.named_modules())
-    handles = []
-
-    def make_hook(A, B):
-        At = torch.as_tensor(A, dtype=torch.float32, device=hf.device)
-        Bt = torch.as_tensor(B, dtype=torch.float32, device=hf.device)
-        return lambda mod, inp, out: out + ((inp[0].float() @ At.T) @ Bt.T).to(out.dtype)
-
+def hf_weights(hf: HF, tensors: dict[str, np.ndarray] | None):
+    """The model with these tensors (transformers names) swapped in for the duration of the block."""
+    params = dict(hf.model.named_parameters())
+    saved = {}
     try:
-        for name, (A, B) in (loras or {}).items():
-            handles.append(modules[name].register_forward_hook(make_hook(A, B)))
+        with torch.no_grad():
+            for name, value in (tensors or {}).items():
+                p = params[name]
+                saved[name] = p.detach().clone()
+                p.copy_(torch.as_tensor(value, dtype=p.dtype, device=p.device))
         yield
     finally:
-        for h in handles:
-            h.remove()
+        with torch.no_grad():
+            for name, value in saved.items():
+                params[name].copy_(value)
 
 
 def micro_batches(lengths: list[int], token_budget: int) -> list[list[int]]:
@@ -130,20 +129,19 @@ def attention(hf: HF, seq: list[int], layers: list[int]) -> dict[int, np.ndarray
 
 
 @torch.inference_mode()
-def hf_generate(hf: HF, tok, prompts: list[list[int]], seeds: list[int], max_tokens: int, loras: list[dict | None],
+def hf_generate(hf: HF, tok, prompts: list[list[int]], seeds: list[int], max_tokens: int,
                 sampling: dict) -> list[dict]:
     """Slow sequential sampling for CPU tests (presence_penalty and min_p are ignored)."""
     eos = [t for t in tok.convert_tokens_to_ids(["<|im_end|>", "<|endoftext|>"]) if t is not None]
     results = []
-    for prompt, seed, adapter in zip(prompts, seeds, loras):
+    for prompt, seed in zip(prompts, seeds):
         torch.manual_seed(seed)
-        with lora_hooks(hf, adapter):
-            ids = torch.tensor([prompt], device=hf.device)
-            # explicit mask: the prompt contains <|im_end|>, which is also the pad id
-            out = hf.model.generate(ids, attention_mask=torch.ones_like(ids), do_sample=True,
-                                    temperature=sampling["temperature"], top_p=sampling["top_p"],
-                                    top_k=sampling["top_k"], max_new_tokens=max_tokens, eos_token_id=eos,
-                                    pad_token_id=eos[0])
+        ids = torch.tensor([prompt], device=hf.device)
+        # explicit mask: the prompt contains <|im_end|>, which is also the pad id
+        out = hf.model.generate(ids, attention_mask=torch.ones_like(ids), do_sample=True,
+                                temperature=sampling["temperature"], top_p=sampling["top_p"],
+                                top_k=sampling["top_k"], max_new_tokens=max_tokens, eos_token_id=eos,
+                                pad_token_id=eos[0])
         gen = out[0, len(prompt):].tolist()
         stopped = bool(gen) and gen[-1] in eos
         results.append({"token_ids": gen, "text": tok.decode(gen[:-1] if stopped else gen, skip_special_tokens=True),
@@ -151,38 +149,41 @@ def hf_generate(hf: HF, tok, prompts: list[list[int]], seeds: list[int], max_tok
     return results
 
 
-def load_vllm(model_dir: str, dtype: str, max_rank: int, gpu_memory_utilization: float, max_model_len: int):
+def load_vllm(model_dir: str, dtype: str, gpu_memory_utilization: float, max_model_len: int):
+    # in-process engine core, so apply_model hands vllm_set_weights' function to the model directly; no prefix
+    # cache, so no KV computed under one set of weights is reused under another
+    os.environ["VLLM_ENABLE_V1_MULTIPROCESSING"] = "0"
     from vllm import LLM
 
-    return LLM(model=model_dir, dtype=dtype, enable_lora=True, max_lora_rank=next(r for r in VLLM_RANKS if r >= max_rank),
-               max_loras=1, max_cpu_loras=4, gpu_memory_utilization=gpu_memory_utilization,
-               max_model_len=max_model_len, seed=0, enable_prefix_caching=True)
+    return LLM(model=model_dir, dtype=dtype, gpu_memory_utilization=gpu_memory_utilization,
+               max_model_len=max_model_len, seed=0, enable_prefix_caching=False)
 
 
-def lora_request(adapter: tuple[str, int, str] | None):
-    from vllm.lora.request import LoRARequest
+def vllm_set_weights(llm, tensors: dict[str, torch.Tensor]) -> None:
+    """Copy tensors (transformers names) into the engine's weights in place; vLLM's own loader maps q/k/v and
+    gate/up into its fused layers."""
+    items = list(tensors.items())
+    loaded = llm.apply_model(lambda model: model.load_weights(iter(items)))
+    if items and not any(loaded):
+        raise RuntimeError(f"vLLM loaded none of {[n for n, _ in items][:5]}")
+    llm.reset_prefix_cache()
 
-    return LoRARequest(*adapter) if adapter else None
 
-
-def vllm_generate(llm, prompts: list[list[int]], seeds: list[int], max_tokens: int,
-                  adapters: list[tuple[str, int, str] | None], sampling: dict) -> list[dict]:
+def vllm_generate(llm, prompts: list[list[int]], seeds: list[int], max_tokens: int, sampling: dict) -> list[dict]:
     from vllm import SamplingParams
     from vllm.inputs import TokensPrompt
 
     outs = llm.generate([TokensPrompt(prompt_token_ids=p) for p in prompts],
-                        [SamplingParams(**sampling, max_tokens=max_tokens, seed=s) for s in seeds],
-                        lora_request=[lora_request(a) for a in adapters], use_tqdm=False)
+                        [SamplingParams(**sampling, max_tokens=max_tokens, seed=s) for s in seeds], use_tqdm=False)
     return [{"token_ids": list(o.outputs[0].token_ids), "text": o.outputs[0].text,
              "finish_reason": o.outputs[0].finish_reason or "stop"} for o in outs]
 
 
-def vllm_prompt_logprobs(llm, seqs: list[list[int]], adapter: tuple[str, int, str] | None) -> list[list[float]]:
+def vllm_prompt_logprobs(llm, seqs: list[list[int]]) -> list[list[float]]:
     from vllm import SamplingParams
     from vllm.inputs import TokensPrompt
 
     outs = llm.generate([TokensPrompt(prompt_token_ids=s) for s in seqs],
-                        SamplingParams(max_tokens=1, prompt_logprobs=0, temperature=0.0),
-                        lora_request=lora_request(adapter), use_tqdm=False)
+                        SamplingParams(max_tokens=1, prompt_logprobs=0, temperature=0.0), use_tqdm=False)
     return [[math.nan] + [d[t].logprob if d and t in d else math.nan for t, d in zip(s[1:], o.prompt_logprobs[1:])]
             for s, o in zip(seqs, outs)]

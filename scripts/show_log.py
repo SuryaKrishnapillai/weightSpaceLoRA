@@ -32,7 +32,7 @@ def main() -> None:
                     print(f"   {'ok  ' if v else 'FAIL'} {k}")
             if "final_eval" in md:
                 fe = md["final_eval"]
-                print(json.dumps({k: fe.get(k) for k in ("original", "edited", "paired", "adapter")}, indent=1)[:6000])
+                print(json.dumps({k: fe.get(k) for k in ("original", "edited", "paired", "edit")}, indent=1)[:6000])
         if "lab" in (s.metadata or {}):
             print("lab:", s.metadata["lab"])
 

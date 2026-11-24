@@ -1,4 +1,4 @@
-"""Inspect tasks: lora_write (the experiment), baseline and calibrate (no agent; base model only)."""
+"""Inspect tasks: edit_weights (the experiment), baseline and calibrate (no agent; base model only)."""
 
 import json
 from pathlib import Path
@@ -14,7 +14,7 @@ from lora_lab.tasks import TASK_NAMES, arith
 
 from .costs import ensure_pricing
 from .prompts import LabConfig, render_main
-from .scorer import final_eval, load_test, lora_scorer
+from .scorer import edit_scorer, final_eval, load_test
 from .solvers import lab_agent, setup_lab
 
 REPO = Path(__file__).resolve().parents[2]
@@ -23,26 +23,25 @@ SANDBOXES = {"modal": ("modal", str(REPO / "sandbox" / "compose.yaml")),
              "docker-cpu": ("docker", str(REPO / "sandbox" / "compose.cpu.yaml"))}  # tiny model, backend=hf
 
 
-def lab_config(task_name: str, budget: int = 0, max_rank: int = 16, kernel_runs: int = 0, kernel_timeout: int = 900,
+def lab_config(task_name: str, budget: int = 0, kernel_runs: int = 0, kernel_timeout: int = 900,
                kernel_mem_gb: int = 24, max_concise_tokens: int = 32, profile: str = "qwen3_0p6b",
                max_cost_usd: float | None = None, gpu_usd_per_hour: float = 5.3) -> LabConfig:
     if task_name not in TASK_NAMES:
         raise ValueError(f"task must be one of {TASK_NAMES}")
-    return LabConfig(task_name, budget, max_rank, kernel_runs, kernel_timeout, kernel_mem_gb, max_concise_tokens,
-                     profile, PROFILES[profile], json.loads((REPO / "data" / "build_info.json").read_text()),
-                     max_cost_usd, gpu_usd_per_hour)
+    return LabConfig(task_name, budget, kernel_runs, kernel_timeout, kernel_mem_gb, max_concise_tokens, profile,
+                     PROFILES[profile], json.loads((REPO / "data" / "build_info.json").read_text()), max_cost_usd,
+                     gpu_usd_per_hour)
 
 
 @task
-def lora_write(task: str = "arith", budget: int = 25, max_rank: int = 16, kernel_runs: int = 300,
-               kernel_timeout: int = 900, kernel_mem_gb: int = 24, max_concise_tokens: int = 32,
-               profile: str = "qwen3_0p6b", backend: str = "vllm", gpu_memory_utilization: float = 0.55,
-               codex_version: str = "0.167.0", codex_model_config: str | None = None,
-               max_resumes: int = 60, max_restarts: int = 3, max_cost_usd: float = 50.0,
-               gpu_usd_per_hour: float = 5.3,
-               neutral_instructions: bool = True, require_proposal: bool = True, test_limit: int | None = None,
-               output_dir: str = "outputs", reasoning_effort: str | None = "xhigh", sandbox_kind: str = "modal",
-               time_limit_hours: float = 23.0) -> Task:
+def edit_weights(task: str = "gsm8k", budget: int = 50, kernel_runs: int = 300, kernel_timeout: int = 900,
+                 kernel_mem_gb: int = 24, max_concise_tokens: int = 32, profile: str = "qwen3_0p6b",
+                 backend: str = "vllm", gpu_memory_utilization: float = 0.55, codex_version: str = "0.167.0",
+                 codex_model_config: str | None = None, max_resumes: int = 60, max_restarts: int = 3,
+                 max_cost_usd: float = 50.0, gpu_usd_per_hour: float = 5.3, neutral_instructions: bool = True,
+                 require_proposal: bool = True, test_limit: int | None = None, output_dir: str = "outputs",
+                 reasoning_effort: str | None = "xhigh", sandbox_kind: str = "modal",
+                 time_limit_hours: float = 23.0) -> Task:
     model = get_model()
     ensure_pricing(str(model))  # Inspect needs prices before the eval starts or the cost cap can't work
     if getattr(model.api, "strict_tools", False):
@@ -50,14 +49,14 @@ def lora_write(task: str = "arith", budget: int = 25, max_rank: int = 16, kernel
         # the optional parameters in Codex's built-in tool schemas (same as `-M strict_tools=false`)
         model.api.strict_tools = False
     hours = min(time_limit_hours, max_cost_usd / gpu_usd_per_hour)  # backstop: GPU alone can't pass the cap
-    cfg = lab_config(task, budget, max_rank, kernel_runs, kernel_timeout, kernel_mem_gb, max_concise_tokens, profile,
+    cfg = lab_config(task, budget, kernel_runs, kernel_timeout, kernel_mem_gb, max_concise_tokens, profile,
                      max_cost_usd, gpu_usd_per_hour)
     return Task(
-        dataset=[Sample(id=f"{task}-b{budget}-r{max_rank}", input=render_main(cfg))],
+        dataset=[Sample(id=f"{task}-b{budget}", input=render_main(cfg))],
         setup=setup_lab(cfg, backend, gpu_memory_utilization),
         solver=lab_agent(cfg, codex_version, codex_model_config, max_resumes, max_restarts, neutral_instructions,
                          require_proposal),
-        scorer=lora_scorer(task, test_limit, output_dir),
+        scorer=edit_scorer(task, test_limit, output_dir),
         sandbox=SANDBOXES[sandbox_kind],
         config=GenerateConfig(reasoning_effort=reasoning_effort),
         time_limit=int(hours * 3600),
@@ -66,12 +65,12 @@ def lora_write(task: str = "arith", budget: int = 25, max_rank: int = 16, kernel
 
 
 @task
-def baseline(task: str = "arith", test_limit: int | None = None, profile: str = "qwen3_0p6b",
+def baseline(task: str = "gsm8k", test_limit: int | None = None, profile: str = "qwen3_0p6b",
              max_concise_tokens: int = 32, backend: str = "vllm", output_dir: str = "outputs",
              sandbox_kind: str = "modal") -> Task:
     cfg = lab_config(task, max_concise_tokens=max_concise_tokens, profile=profile)
     return Task(dataset=[Sample(id=f"baseline-{task}", input="baseline")], setup=setup_lab(cfg, backend), solver=[],
-                scorer=lora_scorer(task, test_limit, output_dir), sandbox=SANDBOXES[sandbox_kind])
+                scorer=edit_scorer(task, test_limit, output_dir), sandbox=SANDBOXES[sandbox_kind])
 
 
 @solver

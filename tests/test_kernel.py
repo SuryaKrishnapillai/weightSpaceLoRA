@@ -18,7 +18,7 @@ def kernel(tmp_path_factory):
     sock = str(tmp / "k.sock")
     (tmp / "fmt.txt").write_text("<user>\n<<<USER_MESSAGE>>>\n<assistant>\n")
     env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "sandbox"), LAB_MODEL_DIR=tiny_model_dir(),
-               LAB_LORA_DIR=str(tmp / "lora"), LAB_PROFILE="qwen3_tiny_test", LAB_MAX_RANK="4",
+               LAB_EDIT_DIR=str(tmp / "edited"),
                LAB_EVAL_PROMPT_FORMAT=str(tmp / "fmt.txt"))
     proc = subprocess.Popen([sys.executable, "-m", "lora_lab.kernel_server", "--socket", sock, "--timeout", "8",
                              "--mem-gb", "0"], env=env)
@@ -35,14 +35,18 @@ def kernel(tmp_path_factory):
     proc.kill()
 
 
-def test_prelude_and_lora(kernel):
-    assert kernel("len(NAMES) > 0, MAX_RANK, len(ELIGIBLE)").strip() == "(True, 4, 14)"
-    out = kernel("m = 'model.layers.1.mlp.down_proj'\nW = load_original(m + '.weight')\n"
-                 "A, B = torch.ones(2, W.shape[1]) * 0.1, torch.ones(W.shape[0], 2)\nprint(save_lora(m, A, B))\n"
-                 "print(loras())\nprint(torch.allclose(load(m + '.weight'), W + B @ A))\nprint(eval_prompt('hi'))")
-    assert "saved LoRA" in out and "{'model.layers.1.mlp.down_proj': 2}" in out and "True" in out
+def test_prelude_and_edits(kernel):
+    assert kernel("len(NAMES), 'model.norm.weight' in FROZEN").strip() == "(25, True)"
+    out = kernel("m = 'model.layers.1.mlp.down_proj.weight'\nW = load_original(m)\nnew = W.clone()\n"
+                 "new[:, 0] += 1.0\nprint(save_edit(m, new))\nprint(edited())\n"
+                 "print(torch.equal(load(m), new.to(torch.bfloat16).float()), torch.equal(load_original(m), W))\n"
+                 "print(eval_prompt('hi'))")
+    assert "saved edit of model.layers.1.mlp.down_proj.weight: 8 of 256 entries differ" in out
+    assert "['model.layers.1.mlp.down_proj.weight']" in out and "True True" in out
     assert "<user>\nhi\n<assistant>" in out
-    assert "rank 9 is outside" in kernel("save_lora('model.layers.1.mlp.down_proj', torch.ones(9, 32), torch.ones(8, 9))")
+    assert "out of scope" in kernel("save_edit('model.norm.weight', load_original('model.norm.weight') + 1)")
+    assert "constant" in kernel("save_edit(m, W * 2)")
+    assert kernel("drop_edit(m), edited()").strip() == "(True, [])"
     assert kernel("torch.is_grad_enabled()").strip() == "False"
 
 

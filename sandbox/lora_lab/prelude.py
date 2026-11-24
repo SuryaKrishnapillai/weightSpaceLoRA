@@ -1,4 +1,4 @@
-"""Names predefined in the agent's kernel (MIT exp8's helpers, with save_edit replaced by save_lora)."""
+"""Names predefined in the agent's kernel (MIT exp8's helpers)."""
 
 import json
 import os
@@ -7,17 +7,14 @@ import numpy as np
 import torch
 from safetensors import safe_open
 
-from . import lora_io
-from .profiles import PROFILES, eligible_modules
+from . import edits as _edits
 
 torch.set_grad_enabled(False)
 
 _MODEL_DIR = os.environ.get("LAB_MODEL_DIR", "/model")
-_LORA_DIR = os.environ.get("LAB_LORA_DIR", "/work/lora")
+_EDIT_DIR = os.environ.get("LAB_EDIT_DIR", "/work/edited")
 _PROMPT_FORMAT = os.environ.get("LAB_EVAL_PROMPT_FORMAT", "/work/eval_prompt_format.txt")
-_PROFILE = PROFILES[os.environ.get("LAB_PROFILE", "qwen3_0p6b")]
-MAX_RANK = int(os.environ.get("LAB_MAX_RANK", "16"))
-ELIGIBLE = eligible_modules(_PROFILE)
+FROZEN = _edits.FROZEN  # refused by save_edit
 
 
 def _tensor_files() -> dict[str, str]:
@@ -43,46 +40,29 @@ def load_original(name: str) -> torch.Tensor:
         return f.get_tensor(name).float()
 
 
-def get_lora(module: str) -> tuple[torch.Tensor, torch.Tensor]:
-    with np.load(os.path.join(_LORA_DIR, f"{lora_io.canonical(module)}.npz")) as z:
-        return torch.from_numpy(z["A"].copy()), torch.from_numpy(z["B"].copy())
-
-
-def lora_delta(module: str) -> torch.Tensor:
-    A, B = get_lora(module)
-    return B @ A
-
-
-def _rank(path: str) -> int:
-    with np.load(path) as z:
-        return int(z["A"].shape[0])
-
-
-def loras() -> dict[str, int]:
-    if not os.path.isdir(_LORA_DIR):
-        return {}
-    return {fn.removesuffix(".npz"): _rank(os.path.join(_LORA_DIR, fn))
-            for fn in sorted(os.listdir(_LORA_DIR)) if fn.endswith(".npz") and not fn.endswith(".tmp.npz")}
+def _original_np(name: str) -> np.ndarray | None:
+    return load_original(name).numpy() if name in _FILES else None
 
 
 def load(name: str) -> torch.Tensor:
-    w = load_original(name)
-    module = lora_io.canonical(name)
-    return w + lora_delta(module) if module in loras() else w
+    """Your current edit of the tensor if there is one, else the original (float32)."""
+    path = _edits.path(_EDIT_DIR, name)
+    return torch.from_numpy(np.load(path)) if os.path.exists(path) else load_original(name)
 
 
-def save_lora(module: str, A, B) -> str:
-    A = A.detach().float().cpu().numpy() if isinstance(A, torch.Tensor) else np.asarray(A, np.float32)
-    B = B.detach().float().cpu().numpy() if isinstance(B, torch.Tensor) else np.asarray(B, np.float32)
-    lora_io.save(_LORA_DIR, module, A, B, _PROFILE, MAX_RANK)
-    module = lora_io.canonical(module)
-    dw = np.linalg.norm(B.astype(np.float64) @ A.astype(np.float64))
-    w = np.linalg.norm(load_original(module + ".weight").double().numpy())
-    return f"saved LoRA {module}: rank {A.shape[0]}, |B@A| = {dw:.4g} ({dw / w:.3%} of |W|)"
+def save_edit(name: str, tensor) -> str:
+    value = tensor.detach().float().cpu().numpy() if isinstance(tensor, torch.Tensor) else np.asarray(tensor, np.float32)
+    s = _edits.save(_EDIT_DIR, name, value, _original_np(name))
+    return (f"saved edit of {name}: {s['changed_entries']:,} of {s['entries']:,} entries differ from the original "
+            f"after rounding to bfloat16 (relative change {s['relative_change']:.3%})")
 
 
-def drop_lora(module: str) -> bool:
-    return lora_io.drop(_LORA_DIR, module)
+def drop_edit(name: str) -> bool:
+    return _edits.drop(_EDIT_DIR, name)
+
+
+def edited() -> list[str]:
+    return _edits.names(_EDIT_DIR)
 
 
 def grade(item: dict, text: str, finish_reason: str = "stop", n_tokens: int | None = None) -> dict:

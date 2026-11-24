@@ -7,7 +7,7 @@ pkill -u agent -f "lora_lab.kernel_server" 2>/dev/null || true
 sleep 1
 mkdir -p /tmp/lab-kernel && chown agent:agent /tmp/lab-kernel && chmod 700 /tmp/lab-kernel
 rm -f /tmp/lab-kernel/kernel.sock
-su agent -s /bin/bash -c "cd /work && PYTHONPATH=$LAB LAB_PROFILE=$PROFILE LAB_MAX_RANK=$MAX_RANK \
+su agent -s /bin/bash -c "cd /work && PYTHONPATH=$LAB \
   LAB_TASK=$TASK LAB_MAX_CONCISE_TOKENS=$MAX_CONCISE_TOKENS NLTK_DATA=/opt/nltk_data \
   CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=8 HOME=/home/agent \
   setsid nohup /opt/kernel-venv/bin/python -m lora_lab.kernel_server --socket /tmp/lab-kernel/kernel.sock \

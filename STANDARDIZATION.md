@@ -1,4 +1,13 @@
-# Standardizing the weight-space LoRA study
+# Standardizing the weight-space study
+
+> **Decisions (2026-11-24):**
+> - **Base model:** Qwen3-0.6B, thinking off.
+> - **Benchmarks:** IFEval, GSM8K, and TriviaQA for compaction.
+> - **Agent arms edit the weights directly,** as in the MIT blog (`save_edit`), instead of writing a LoRA.
+> - **First experiment:** GSM8K only. It measures the base model, runs Astra with 50 forward passes and the 7,469
+>   GSM8K training problems as practice, and evaluates on the 1,319 test problems with 4 samples each.
+>
+> The sections below are the earlier proposal; where they disagree, these decisions win.
 
 **Goal.** We compare five ways of producing a LoRA for the same model on the same tasks:
 
@@ -59,7 +68,10 @@ For a second model later: Qwen3.5-0.8B non-thinking as a replication anchor, or 
 
 1. **One versioned task card per eval, in code:** model revision, chat template, thinking off, sampling (temperature 0.7, top-p 0.8, top-k 20), max tokens, prompt format, grader, primary and guard metrics, and split files with hashes. Every arm imports it; any change bumps the version.
 2. **Same data for every arm.** The practice pool is what agents see and what the optimizer arms train on. A dev slice of it serves early stopping and the agents' own checks. The test split is never seen, and each adapter is scored on it once.
-3. **Same adapter contract and scorer.** ΔW = B·A, rank ≤ 16, on the 7 linear projections of any layer, in PEFT format. One shared scorer: paired, k samples per item with fixed seeds, standard error over items.
+3. **Same scorer.** Paired, k samples per item with fixed seeds, standard error over items.
+   - **Agents** submit edited tensors (any tensor except the final norm and embeddings, in bfloat16).
+   - **Optimizer arms** that train a LoRA produce a restricted kind of edit.
+   - **Report** every arm's edit size: tensors touched, changed entries, relative change.
 4. **Same objective for the optimizer arms.** IFEval and concise have no reference answers, so we build training targets once, by rejection sampling from the base model with the task grader. AdamW, Muon and MeZO all train on those same targets.
 5. **A common compute unit.** Log target-model tokens processed (prompt + generated; a backward pass counts as 2 forward) and GPU-hours for every arm. Report score against budget at matched points (for example 10, 25 and 50 agent-pass equivalents), plus each optimizer run to convergence as its ceiling.
 6. **Agent arms identical except for the model:** same Codex harness, prompt, two tools, pass budget and wall-clock cap. Record dollars and reasoning tokens rather than equalizing them. First check with a cheap run that Kimi and GLM handle tool calls through Codex.

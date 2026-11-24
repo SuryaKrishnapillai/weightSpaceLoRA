@@ -82,3 +82,21 @@ def test_concise_ignores_aliases_from_the_question():
     assert not task.grade(item, "Oswald Cobblepot is a villain.", "stop", 8)["correct"]  # just echoes the question
     assert not task.grade(item, "It is one of them, b.", "stop", 8)["correct"]  # stopword / single-character aliases
     assert task.grade(item, "The Penguin.", "stop", 4)["correct"]
+
+
+def test_gsm8k_grader():
+    from fractions import Fraction
+
+    from lora_lab.tasks import get_task
+    from lora_lab.tasks.gsm8k import parse_number
+
+    for text, value in [("18", 18), (r"18 \text{ dollars}", 18), (r"\$1,080", 1080), (r"5\%", 5), ("3.50", Fraction(7, 2)),
+                        ("x = 7", 7), (r"\dfrac{1}{2}", Fraction(1, 2)), ("-12", -12), ("1{,}000", 1000),
+                        ("18 apples.", 18), ("2:30", None), ("5 and 6", None), ("1,2,3", None)]:
+        assert parse_number(text) == value, text
+    task = get_task("gsm8k")
+    assert task.grade({"answer": "72"}, r"so \boxed{72} clips", "stop", 9)["correct"]
+    assert task.grade({"answer": "3.5"}, r"\boxed{\frac{7}{2}}", "stop", 9)["correct"]
+    assert task.grade({"answer": "72"}, "72", "stop", 9)["failure"] == "no_answer_finished"
+    assert task.grade({"answer": "72"}, r"\boxed{71}", "length", 9)["failure"] == "cut_at_max_tokens"
+    assert task.user_message({"problem": "Q?"}).endswith("put your final answer within \\boxed{}.")

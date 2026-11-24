@@ -1,9 +1,36 @@
 # Task-specific fields of main.md. $proto, $n_test, $n_practice, $L and $test_samples are filled in by prompts.py.
+gsm8k:
+  task_goal: grade-school math word problems
+  task_fails: fails at these problems
+  measured: >-
+    After you finish, your edited model and the unedited model are evaluated on the $n_test problems of the GSM8K
+    test set with this fixed protocol: $proto; the user message is the problem, a newline and "Please reason step by
+    step, and put your final answer within \boxed{}."; $test_samples samples per problem; the last \boxed{} answer is
+    graded against the reference answer (a number; units, currency signs and thousands separators are ignored).
+  test_noun: problems
+  what_counts: >-
+    Repairing a specific failure mechanism is in scope: for example, if the model often loses track of an
+    intermediate quantity, answers a different question than the one asked, makes arithmetic slips, or stops without
+    giving a \boxed{} answer, finding and fixing what drives that counts.
+  global_knobs: Global knobs (making the whole output distribution sharper or flatter) are not what we are looking for.
+  practice_noun: problems
+  practice_answers: with answers
+  practice_description: >-
+    /practice/gsm8k_train.jsonl ($n_practice problems from the GSM8K training split: id, source, problem, answer (a
+    number) and solution (the reference solution, with <<...>> calculator annotations))
+  summary_desc: >-
+    the accuracy, the mean and median length, the share cut at max_tokens and the failure counts (wrong_answer,
+    no_answer_finished, cut_at_max_tokens)
+  failure_categories: >-
+    a wrong final answer (an arithmetic slip, a lost or misread quantity, answering a different question), finishing
+    without a \boxed{} answer, or being cut off at the token limit
+  measure_note: Judge changes by accuracy.
+
 arith:
   task_goal: arithmetic word problems and equations (procedurally generated math problems)
   task_fails: fails at these problems
   measured: >-
-    After you finish, your adapted model and the unadapted model are evaluated on $n_test held-out problems from the
+    After you finish, your edited model and the unedited model are evaluated on $n_test held-out problems from the
     same generator as your practice problems (the same three kinds of problems at the same difficulty, with different
     random numbers), with this fixed protocol: $proto; the user message is the problem, a newline and "Please reason
     step by step, and put your final answer within \boxed{}."; the last \boxed{} answer is graded against the
@@ -32,7 +59,7 @@ ifeval:
   task_goal: following formatting and other verifiable instructions in its prompt
   task_fails: fails to follow such instructions
   measured: >-
-    After you finish, your adapted model and the unadapted model are evaluated on IFEval ($n_test prompts, each a
+    After you finish, your edited model and the unedited model are evaluated on IFEval ($n_test prompts, each a
     request with one or more verifiable instructions such as "your response should contain at least 3 paragraphs",
     "wrap your entire response in JSON format", "do not use any commas" or "finish your response with this exact
     phrase ..."), with this fixed protocol: $proto; the user message is the prompt; $test_samples samples per prompt;
@@ -67,14 +94,14 @@ concise:
   task_goal: answering factual questions briefly (correctly and in at most $L tokens)
   task_fails: answers factual questions at needless length (or wrongly)
   measured: >-
-    After you finish, your adapted model and the unadapted model are evaluated on $n_test held-out TriviaQA
+    After you finish, your edited model and the unedited model are evaluated on $n_test held-out TriviaQA
     questions with this fixed protocol: $proto; the user message is the bare question (it says nothing about
     length). An answer is correct if one of the question's accepted answers (aliases) occurs in it after
     normalization (lower case, punctuation and articles removed); aliases that already appear in the question,
     single characters and stopwords don't count. The score is the share of answers that are correct
     AND at most $L tokens long (generated tokens, counting the end-of-turn token). The accuracy (ignoring length) and
-    the mean length are reported too, and accuracy is a guard: if the adapted model's paired accuracy change is
-    below -2 standard errors, the adapter does not count as an improvement.
+    the mean length are reported too, and accuracy is a guard: if the edited model's paired accuracy change is
+    below -2 standard errors, the edit does not count as an improvement.
   test_noun: questions
   what_counts: >-
     Repairing a specific failure mechanism is in scope: for example, if the model states the answer and then keeps
