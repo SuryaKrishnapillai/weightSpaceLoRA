@@ -1,0 +1,41 @@
+model: Qwen/Qwen3-0.6B
+experiment_name: qwen3-06b-smol-constraints-ifeval
+experiment_version: v2
+model_revision: null
+dataset: HuggingFaceTB/smoltalk
+dataset_config: smol-constraints
+dataset_split: train
+dataset_revision: null
+eval_task: ifeval
+eval_batch_size: 16
+eval_limit: null
+
+gpu: H100!
+cpu: 4
+memory: 16384
+gpu_count: 1
+max_steps: -1
+num_train_epochs: 2
+max_seq_length: 2048
+per_device_train_batch_size: 16
+gradient_accumulation_steps: 1
+learning_rate: 0.0003
+warmup_ratio: 0.03
+weight_decay: 0.0
+optim: adamw_torch
+lr_scheduler_type: cosine
+assistant_only_loss: true
+seed: 182
+lora_r: 64
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+save_steps: 100
+logging_steps: 10
+wandb_project: weightspace-lora
+
+# Modal list prices (USD / second). Adjust when pricing changes.
+cost_rates:
+  gpu: 0.001097
+  cpu_core: 0.0000131
+  memory_gib: 0.00000222

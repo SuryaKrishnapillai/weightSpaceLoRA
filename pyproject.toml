@@ -1,0 +1,14 @@
+[project]
+name = "weightspace-lora"
+version = "0.1.0"
+description = "Modal training and evaluation infrastructure for Qwen LoRA experiments"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "modal>=1.0,<2",
+    "PyYAML>=6.0",
+    "matplotlib>=3.8",
+]
+
+[tool.uv]
+package = false

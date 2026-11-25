@@ -1,0 +1,9 @@
+torch>=2.6
+transformers>=4.51
+datasets>=3.5
+peft>=0.15
+accelerate>=1.6
+trl>=0.21
+wandb>=0.19
+lm-eval[ifeval]>=0.4.8
+PyYAML>=6.0
