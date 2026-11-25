@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GSM8K rollout explorer</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, sans-serif;
+      --canvas: #f5f5ef;
+      --paper: #fff;
+      --ink: #192b2c;
+      --muted: #4c6361;
+      --line: #d8e0da;
+      --accent: #0c6758;
+      --selected: #e9f4ec;
+      --green: #155d42;
+      --red: #98323b;
+      --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    h1, h2, p, pre { margin: 0; }
+    button, input, select { font: inherit; color: inherit; }
+    button, select, summary { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .45; }
+    :focus-visible { outline: 2px solid #247f6c; outline-offset: 2px; }
+    .frame { width: min(1600px, calc(100% - 56px)); margin-inline: auto; }
+    .banner { color: #f6fcf6; background: #132f32; padding-block: 25px 23px; }
+    .banner h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); letter-spacing: -.055em; line-height: 1.13; }
+    .banner p { margin-top: 7px; color: #c0d7d1; font-size: .9rem; }
+    .layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 16px; padding-block: 18px 34px; align-items: start; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+    .library { position: sticky; top: 12px; }
+    .controls { display: grid; gap: 10px; padding: 14px; border-bottom: 1px solid var(--line); }
+    .controls h2, .question h2 { font-size: 1rem; letter-spacing: -.015em; }
+    .field { display: grid; gap: 4px; font-size: .78rem; font-weight: 650; min-width: 0; }
+    .field :is(input, select) { background: var(--paper); border: 1px solid #c7d4ce; border-radius: 7px; min-height: 36px; padding: 5px 8px; width: 100%; min-width: 0; font-size: .87rem; font-weight: 400; }
+    .count { padding: 9px 14px 5px; color: var(--muted); font-size: .76rem; }
+    #examples { max-height: min(47vh, 530px); min-height: 50px; overflow-y: auto; padding: 1px 6px 7px; }
+    .example { display: block; width: 100%; background: var(--paper); border: 1px solid transparent; border-radius: 7px; padding: 8px; text-align: left; }
+    .example:hover, .example[aria-current="true"] { background: var(--selected); }
+    .example[aria-current="true"] { border-color: #b6d8c9; }
+    .example:focus-visible { outline-offset: -2px; }
+    .example-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .example-id, .checkpoint-meta, .gold, .extract { font-family: var(--mono); }
+    .example-id { color: var(--muted); font-size: .76rem; }
+    .marks { display: flex; gap: 3px; }
+    .mark { text-align: center; width: 18px; height: 18px; border-radius: 4px; font-size: .7rem; line-height: 18px; font-weight: 700; }
+    .excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: .82rem; line-height: 1.35; }
+    .pager { display: flex; justify-content: space-between; padding: 8px 11px; align-items: center; border-top: 1px solid var(--line); }
+    .button { background: var(--paper); border: 1px solid #c7d4ce; border-radius: 7px; min-height: 34px; min-width: 34px; padding: 4px 9px; }
+    .button:hover:enabled { background: var(--selected); color: var(--accent); }
+    .pager span, .nav span { color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .workspace { display: grid; gap: 12px; min-width: 0; }
+    .question { padding: 14px 16px; }
+    .question-head, .nav { display: flex; align-items: center; gap: 8px; }
+    .question-head { justify-content: space-between; margin-bottom: 11px; }
+    .question p { font-size: .96rem; line-height: 1.57; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .reference { display: flex; flex-wrap: wrap; gap: 8px 17px; margin-top: 13px; padding-top: 10px; border-top: 1px solid var(--line); align-items: baseline; }
+    .gold-label { color: var(--muted); font-size: .79rem; font-weight: 620; }
+    .gold { margin-left: 5px; color: #164841; background: var(--selected); border-radius: 5px; padding: 3px 6px; font-weight: 700; }
+    details summary { color: var(--accent); font-size: .83rem; font-weight: 640; }
+    .reference details[open] { flex-basis: 100%; }
+    .reference pre { font: .81rem/1.5 var(--mono); margin-top: 8px; padding: 9px 10px; background: #f6f8f4; border-radius: 6px; max-height: 240px; overflow: auto; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .comparison { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .rollout { display: flex; flex-direction: column; overflow: hidden; }
+    .rollout header { border-top: 3px solid #7a938c; padding: 11px 13px 9px; }
+    .rollout:nth-child(2) header { border-top-color: #207a69; }
+    .rollout:nth-child(3) header { border-top-color: #a57437; }
+    .rollout h2 { font-size: 1.04rem; letter-spacing: -.025em; }
+    .checkpoint-meta, .checkpoint-accuracy { margin-top: 5px; color: var(--muted); font-size: .74rem; }
+    .grades { margin: 0; padding: 0 13px; border-top: 1px solid var(--line); }
+    .grade { display: flex; gap: 6px; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding-block: 7px; min-height: 46px; }
+    .grade:last-child { border-bottom: none; }
+    .grade dt { color: var(--muted); font-size: .78rem; }
+    .grade dd { margin: 0; display: flex; align-items: center; flex-wrap: wrap; justify-content: end; gap: 5px; min-width: 0; }
+    .extract { background: #f1f4ef; padding: 2px 5px; border-radius: 4px; font-size: .84rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .badge { border-radius: 4px; padding: 3px 6px; font-size: .69rem; font-weight: 700; }
+    .correct { color: var(--green); background: #e5f4e9; }
+    .incorrect { color: var(--red); background: #f8e9e9; }
+    .response { flex: 1; border-top: 1px solid var(--line); background: #fafbf8; padding: 12px 13px 15px; min-height: 168px; max-height: 505px; overflow-y: auto; font: .8rem/1.58 var(--mono); }
+    .grader-help, .empty { padding: 12px 15px; }
+    .grader-help p { font-size: .83rem; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+    @media (max-width: 1100px) {
+      .frame { width: calc(100% - 32px); }
+      .layout { grid-template-columns: 203px minmax(0, 1fr); gap: 11px; }
+      .grade { flex-direction: column; align-items: start; gap: 4px; }
+      .grade dd { justify-content: start; }
+    }
+    @media (max-width: 870px) {
+      .layout { grid-template-columns: 1fr; }
+      .library { position: static; }
+      .controls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .controls h2 { grid-column: 1 / -1; }
+      #examples { max-height: 155px; }
+      .grade { flex-direction: row; align-items: center; }
+    }
+    @media (max-width: 680px) {
+      .frame { width: calc(100% - 22px); }
+      .banner { padding-block: 18px; }
+      .layout { padding-top: 11px; }
+      .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .controls .search { grid-column: 1 / -1; }
+      .controls :is(input, select) { font-size: 1rem; }
+      .comparison { grid-template-columns: 1fr; }
+      .response { max-height: 330px; }
+      .question { padding-inline: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="banner">
+    <div class="frame">
+      <h1>GSM8K rollout explorer</h1>
+      <p>Qwen3-0.6B · Full-parameter MeZO · Official test split</p>
+    </div>
+  </header>
+
+  <main class="frame layout">
+    <aside class="panel library" aria-labelledby="examples-heading">
+      <div class="controls">
+        <h2 id="examples-heading">Test examples</h2>
+        <label class="field search">Search
+          <input id="search" type="search" placeholder="Question or #ID" autocomplete="off">
+        </label>
+        <label class="field">Filter by scorer
+          <select id="scorer">
+            <option value="flexible-extract">Flexible numeric</option>
+            <option value="strict-match">Strict phrase</option>
+          </select>
+        </label>
+        <label class="field">Outcome
+          <select id="outcome">
+            <option value="all">All examples</option>
+            <option value="changed">Any correctness change</option>
+            <option value="gained">Base wrong → final right</option>
+            <option value="lost">Base right → final wrong</option>
+            <option value="regressed">Middle right → final wrong</option>
+            <option value="correct">All correct</option>
+            <option value="incorrect">All incorrect</option>
+            <option value="disagree">Scorers disagree</option>
+          </select>
+        </label>
+      </div>
+      <p id="match-count" class="count" aria-live="polite"></p>
+      <div id="examples" aria-label="Matching examples"></div>
+      <div class="pager">
+        <button type="button" class="button" id="page-prev" aria-label="Previous page">‹</button>
+        <span id="page-range"></span>
+        <button type="button" class="button" id="page-next" aria-label="Next page">›</button>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <p class="panel empty" id="empty" hidden>No test examples match these filters.</p>
+      <section class="panel question" id="question-card" aria-labelledby="row-heading">
+        <div class="question-head">
+          <h2 id="row-heading"></h2>
+          <nav class="nav" aria-label="Example navigation">
+            <button type="button" class="button" id="prev" aria-label="Previous example">←</button>
+            <span id="position"></span>
+            <button type="button" class="button" id="next" aria-label="Next example">→</button>
+          </nav>
+        </div>
+        <p id="question"></p>
+        <div class="reference">
+          <div class="gold-label">Gold answer <code id="gold" class="gold"></code></div>
+          <details>
+            <summary>Reference solution</summary>
+            <pre id="solution"></pre>
+          </details>
+          <details>
+            <summary>Exact model prompt</summary>
+            <pre id="prompt"></pre>
+          </details>
+        </div>
+      </section>
+      <section id="comparison" class="comparison" aria-label="Generated responses and scorer extractions"></section>
+      <details class="panel grader-help">
+        <summary>How to read the extractions</summary>
+        <p>Each card shows the literal saved extraction and the harness's exact-match verdict for each scorer. Flexible numeric looks for the last match to its numeric pattern. Strict phrase looks for a number after “The answer is”. The value <code>[invalid]</code> means the scorer found no match. Extractions can contain punctuation, such as <code>$18</code>, <code>18.</code>, or <code>$$</code>.</p>
+        <p>The scorer selector changes the badges in the example list and the outcome filter. Each rollout card always shows both scorers.</p>
+      </details>
+    </div>
+  </main>
+
+  <template id="rollout-template">
+    <article class="panel rollout">
+      <header>
+        <h2></h2>
+        <p class="checkpoint-meta"></p>
+        <p class="checkpoint-accuracy"></p>
+      </header>
+      <dl class="grades">
+        <div class="grade" data-grade="flexible-extract">
+          <dt>Flexible numeric</dt>
+          <dd><code class="extract"></code><span class="badge"></span></dd>
+        </div>
+        <div class="grade" data-grade="strict-match">
+          <dt>Strict phrase</dt>
+          <dd><code class="extract"></code><span class="badge"></span></dd>
+        </div>
+      </dl>
+      <pre class="response" tabindex="0"></pre>
+    </article>
+  </template>
+
+  <script type="application/json" id="rollout-data"><!-- ROLLOUT_DATA --></script>
+  <script>
+    const get = id => document.getElementById(id);
+    const {rows, checkpoints} = JSON.parse(get("rollout-data").textContent);
+    const PAGE_SIZE = 32;
+    const number = new Intl.NumberFormat("en-US");
+    const currency = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
+    const percent = new Intl.NumberFormat("en-US", {style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const indexById = new Map(rows.map(row => [row.id, row]));
+    const examples = get("examples");
+    const comparison = get("comparison");
+    const controls = [get("search"), get("scorer"), get("outcome")];
+    let matches = [];
+    let selected = indexById.get(Number(location.hash.match(/^#example-(\d+)$/)?.[1])) ?? rows[0];
+    let page = -1;
+    get("outcome").querySelector('[value="regressed"]').textContent = checkpoints[1].name + " right → final wrong";
+
+    const cards = checkpoints.map(checkpoint => {
+      const card = get("rollout-template").content.firstElementChild.cloneNode(true);
+      card.querySelector("h2").textContent = checkpoint.name;
+      card.querySelector(".checkpoint-meta").textContent =
+        "Step " + number.format(checkpoint.step) + " · " + currency.format(checkpoint.usd) + " updates";
+      card.querySelector(".checkpoint-accuracy").textContent =
+        "Test accuracy " + percent.format(checkpoint.accuracy["flexible-extract"]) + " flexible · " +
+        percent.format(checkpoint.accuracy["strict-match"]) + " strict";
+      card.querySelector(".response").setAttribute("aria-label", checkpoint.name + " generated response");
+      comparison.append(card);
+      return card;
+    });
+
+    function scoreMatches(row, scorer, outcome) {
+      const [base, middle, final] = row.outputs.map(item => item.grades[scorer].correct);
+      switch (outcome) {
+        case "changed": return base !== middle || middle !== final;
+        case "gained": return !base && final;
+        case "lost": return base && !final;
+        case "regressed": return middle && !final;
+        case "correct": return base && middle && final;
+        case "incorrect": return !base && !middle && !final;
+        case "disagree":
+          return row.outputs.some(item =>
+            item.grades["flexible-extract"].correct !== item.grades["strict-match"].correct);
+        default: return true;
+      }
+    }
+
+    function applyFilters() {
+      const query = get("search").value.trim().toLowerCase();
+      const id = query.match(/^#?(\d+)$/)?.[1];
+      const scorer = get("scorer").value;
+      const outcome = get("outcome").value;
+      matches = rows.filter(row => (id === undefined
+        ? row.question.toLowerCase().includes(query)
+        : row.id === Number(id)) && scoreMatches(row, scorer, outcome));
+      const index = Math.max(0, matches.indexOf(selected));
+      get("match-count").textContent =
+        number.format(matches.length) + " of " + number.format(rows.length) + " test examples";
+      select(index, {refreshList: true});
+    }
+
+    function listPage(index) {
+      const start = Math.floor(index / PAGE_SIZE) * PAGE_SIZE;
+      const pageRows = matches.slice(start, start + PAGE_SIZE);
+      const scorer = get("scorer").value;
+      examples.replaceChildren(...pageRows.map(row => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "example";
+        button.dataset.id = row.id;
+        button.setAttribute("aria-current", String(row === selected));
+
+        const top = document.createElement("span");
+        top.className = "example-top";
+        const id = document.createElement("span");
+        id.className = "example-id";
+        id.textContent = "#" + row.id;
+        const marks = document.createElement("span");
+        marks.className = "marks";
+        for (const [i, item] of row.outputs.entries()) {
+          const good = item.grades[scorer].correct;
+          const mark = document.createElement("span");
+          mark.className = "mark " + (good ? "correct" : "incorrect");
+          mark.textContent = good ? "✓" : "×";
+          mark.title = checkpoints[i].name + " " + (good ? "correct" : "incorrect");
+          mark.setAttribute("aria-label", mark.title);
+          marks.append(mark);
+        }
+        const excerpt = document.createElement("span");
+        excerpt.className = "excerpt";
+        excerpt.textContent = row.question;
+        top.append(id, marks);
+        button.append(top, excerpt);
+        return button;
+      }));
+      get("page-prev").disabled = start === 0;
+      get("page-next").disabled = start + PAGE_SIZE >= matches.length;
+      get("page-range").textContent = pageRows.length ? (start + 1) + "–" + (start + pageRows.length) : "0";
+    }
+
+    function select(index, {refreshList = false, focus = false} = {}) {
+      selected = matches[index] ?? null;
+      const newPage = Math.floor(index / PAGE_SIZE);
+      if (refreshList || newPage !== page) listPage(index);
+      page = newPage;
+      get("empty").hidden = Boolean(selected);
+      get("question-card").hidden = !selected;
+      comparison.hidden = !selected;
+      if (!selected) return;
+
+      examples.querySelector('[aria-current="true"]')?.setAttribute("aria-current", "false");
+      const button = examples.querySelector('[data-id="' + selected.id + '"]');
+      button.setAttribute("aria-current", "true");
+      const bounds = button.getBoundingClientRect();
+      const viewport = examples.getBoundingClientRect();
+      if (bounds.top < viewport.top) examples.scrollTop += bounds.top - viewport.top;
+      if (bounds.bottom > viewport.bottom) examples.scrollTop += bounds.bottom - viewport.bottom;
+      if (focus) button.focus({preventScroll: true});
+
+      get("row-heading").textContent = "Test example #" + selected.id;
+      get("position").textContent = (index + 1) + " / " + number.format(matches.length);
+      get("prev").disabled = index === 0;
+      get("next").disabled = index === matches.length - 1;
+      for (const field of ["question", "solution", "prompt"]) get(field).textContent = selected[field];
+      get("gold").textContent = selected.answer;
+      for (const [i, card] of cards.entries()) {
+        const output = selected.outputs[i];
+        const response = card.querySelector(".response");
+        response.textContent = output.text;
+        response.scrollTop = 0;
+        for (const line of card.querySelectorAll("[data-grade]")) {
+          const {extracted, correct} = output.grades[line.dataset.grade];
+          line.querySelector(".extract").textContent = extracted;
+          const badge = line.querySelector(".badge");
+          badge.className = "badge " + (correct ? "correct" : "incorrect");
+          badge.textContent = correct ? "Correct" : "Wrong";
+        }
+      }
+      const hash = "#example-" + selected.id;
+      if (location.hash !== hash) history.replaceState(null, "", hash);
+    }
+
+    controls[0].addEventListener("input", applyFilters);
+    controls.slice(1).forEach(control => control.addEventListener("change", applyFilters));
+    get("prev").addEventListener("click", () => select(matches.indexOf(selected) - 1));
+    get("next").addEventListener("click", () => select(matches.indexOf(selected) + 1));
+    get("page-prev").addEventListener("click", () => select((page - 1) * PAGE_SIZE));
+    get("page-next").addEventListener("click", () => select((page + 1) * PAGE_SIZE));
+    examples.addEventListener("click", event => {
+      const button = event.target.closest(".example");
+      if (button) select(matches.indexOf(indexById.get(Number(button.dataset.id))));
+    });
+    examples.addEventListener("keydown", event => {
+      if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
+      event.preventDefault();
+      const index = matches.indexOf(selected) + (event.key === "ArrowDown" ? 1 : -1);
+      if (index >= 0 && index < matches.length) select(index, {focus: true});
+    });
+    window.addEventListener("hashchange", () => {
+      const row = indexById.get(Number(location.hash.match(/^#example-(\d+)$/)?.[1]));
+      if (!row) return;
+      if (matches.includes(row)) {
+        select(matches.indexOf(row));
+      } else {
+        get("search").value = "";
+        get("outcome").value = "all";
+        selected = row;
+        applyFilters();
+      }
+    });
+    applyFilters();
+  </script>
+</body>
+</html>
