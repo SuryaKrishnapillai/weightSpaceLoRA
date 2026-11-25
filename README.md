@@ -28,6 +28,8 @@ This repo is a ready-to-run harness for that question. It follows MIT's
 
 The package names `lora_astra` / `lora_lab` are historical.
 
+**Results of the direct-edit runs** (GSM8K, TriviaQA, IFEval/SmolTalk with Astra and Kimi K3): [analysis/README.md](analysis/README.md), with plots, logs and dataset details.
+
 ## What the agent gets
 
 These mirror MIT's Exp. 8 prompt.

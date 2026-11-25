@@ -40,7 +40,7 @@ planned.
 ---
 
 > **Update (2026-11-24): direct weight edits.** The harness now asks the agent to edit weights directly, as in MIT's
-> Exp. 8, instead of writing a LoRA.
+> Exp. 8, instead of writing a LoRA. Results of these runs: [analysis/README.md](analysis/README.md).
 > - **Kernel:** `save_edit(name, tensor)` replaces a whole tensor and stores it in bfloat16. MIT's refusals apply:
 >   the final norm, the embedding / output layer, and edits that only multiply a tensor by a constant.
 > - **Forward server:** it copies edited tensors into vLLM, through its own weight loader, and into transformers in
