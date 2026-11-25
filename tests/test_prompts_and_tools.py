@@ -10,7 +10,7 @@ from lora_lab.profiles import QWEN3_0P6B
 
 @pytest.mark.parametrize("task", ["gsm8k", "ifeval", "concise", "arith"])
 def test_render_main(task):
-    info = {task: {"practice": 8000, "test": 1000}}
+    info = {task: {"practice": 8000, "test": 1000, "heldout": 1766}}
     p = render_main(LabConfig(task, 50, 300, 900, 48, 32, "qwen3_0p6b", QWEN3_0P6B, info, 50.0))
     assert "$5.30 per hour" in p and "$50 for the whole session" in p
     p = p.replace("$50", "").replace("$5.30", "")
@@ -20,6 +20,8 @@ def test_render_main(task):
               "EDITING ITS WEIGHTS DIRECTLY", "save_edit(name, tensor)", "/work/edited", "model.norm.weight",
               "Qwen3-0.6B", "iterative fitting of weights to a loss", "8,000", "1,000"]:
         assert s in p, s
+    if task == "ifeval":
+        assert "1,766 prompts of the SmolTalk smol-constraints test split" in p and "Both accuracies" in p
     assert render("continue", used=3, budget=25, left=22, runs=5, kernel_runs=300, notes="n").startswith(
         "The session continues")
 
@@ -64,6 +66,19 @@ def test_scorer_exports_the_edit(monkeypatch, tmp_path):
 
     monkeypatch.setattr(scorer, "sandbox", lambda: FakeSandbox())
     res = {"out_dir": "/srv/lab/final", "edit": {"hash": "h", "dir": "/srv/lab/edits/h"}}
-    asyncio.run(scorer.export(res, tmp_path))
+    asyncio.run(scorer.export(res, tmp_path, {}))
     assert (tmp_path / "edit" / "edited.safetensors").read_bytes() == b"st"
     assert (tmp_path / "edit" / "manifest.json").exists() and (tmp_path / "final_eval.json").exists()
+
+
+def test_react_next_step():
+    from lora_astra.solvers import AFTER_BUDGET_TURNS as T
+    from lora_astra.solvers import next_step
+
+    assert next_step(True, 3, 50, 0, 0, 60) == "go"
+    assert next_step(False, 3, 50, 0, 0, 60) == "resume"  # stopped early: continue message with the notes
+    assert next_step(False, 3, 50, 60, 0, 60) == "stop"  # resume cap
+    assert next_step(False, 50, 50, 0, 0, 60) == "stop"  # the reply after the last pass is the final answer
+    assert next_step(True, 50, 50, 0, 1, 60) == "go"  # e.g. restoring the best edit after the last pass
+    assert next_step(True, 50, 50, 0, T, 60) == "final"
+    assert next_step(True, 50, 50, 0, 2 * T, 60) == "stop"

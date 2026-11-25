@@ -78,36 +78,45 @@ calculator annotations).
 """)
 
 
-LONG_FORM = ["Write an essay about the following: ", "Write a blog post about the following: ",
-             "Write a short story inspired by the following: ", "Write a detailed answer to the following: ",
-             "Write a letter to a friend about the following: ", "Write a speech about the following: "]
-
-
 def build_ifeval() -> dict:
-    """Dolly requests + IFEval-registry instructions, shaped like IFEval: instruction types in IFEval's proportions
-    (aggregate counts only), keywords from the request's own words, and about half long-form "Write ..." requests
-    (45% of IFEval prompts start with "Write"; most Dolly questions are short)."""
+    """Test: all of IFEval. Practice: SmolTalk's smol-constraints training split; a second held-out set: its test
+    split. smol-constraints keeps only the chat, so each prompt's verifiable instructions come from
+    argilla/ifeval-like-data (filtered), the dataset it was built from, where every row's reference response passed
+    IFEval's strict checkers (every smol-constraints prompt matches). Practice drops exact duplicates of either test
+    set: the only text smol-constraints shares with IFEval is instruction boilerplate, and its authors decontaminated
+    it against IFEval."""
     from datasets import load_dataset
 
-    test = ifeval.load_test()
-    weights, n_dist = ifeval.ifeval_stats()
-    dolly = load_dataset("databricks/databricks-dolly-15k", split="train")
-    base = sorted({r["instruction"].strip() for r in dolly
-                   if r["category"] in {"open_qa", "brainstorming", "creative_writing", "general_qa"}
-                   and not r["context"].strip() and 20 <= len(r["instruction"]) <= 400})
-    rng = random.Random(0)
-    rng.shuffle(base)
-    base = decontaminate(base, [t["prompt"] for t in test])
-    framed = [b if b.lower().startswith(("write", "compose", "create")) or rng.random() < 0.5
-              else rng.choice(LONG_FORM) + b for b in base[:6000]]
-    practice = [ifeval.make_practice_item(f, i, weights=weights, n_dist=n_dist, topic=b)
-                for i, (f, b) in enumerate(zip(framed, base))]
+    meta = {}
+    for r in load_dataset("argilla/ifeval-like-data", "filtered", split="train"):
+        meta.setdefault(r["prompt"].strip(), r)
+
+    def rows(split: str) -> list[dict]:
+        out, seen = [], set()
+        for i, r in enumerate(load_dataset("HuggingFaceTB/smoltalk", "smol-constraints", split=split)):
+            prompt = r["messages"][0]["content"].strip()
+            key = " ".join(words(prompt))
+            if key in seen:
+                continue
+            seen.add(key)
+            m = meta[prompt]
+            out.append({"id": f"smoltalk_{split}_{i}", "source": "smoltalk", "prompt": prompt,
+                        "instruction_id_list": list(m["instruction_id_list"]),
+                        "kwargs": [{k: v for k, v in kw.items() if v is not None} for kw in json.loads(m["kwargs"])],
+                        "response": r["messages"][1]["content"]})
+        return out
+
+    test, held_out, train = ifeval.load_test(), rows("test"), rows("train")
+    held_out_keys = {" ".join(words(r["prompt"])) for r in held_out}
+    test_keys = {" ".join(words(t["prompt"])) for t in test}
+    held_out = [r for r in held_out if " ".join(words(r["prompt"])) not in test_keys]
+    practice = [r for r in train if " ".join(words(r["prompt"])) not in held_out_keys | test_keys]
+    write_jsonl(TEST / "ifeval_smoltalk.jsonl", held_out)
     return save("ifeval", "ifeval_train.jsonl", practice, test, """
-Practice prompts (none is in the evaluation): databricks-dolly-15k requests (about half reframed as long-form
-writing) followed by verifiable instructions from IFEval's own registry, drawn in IFEval's proportions, with keywords
-taken from the request. Same wording and checkers as the evaluation. Fields: id, source, prompt,
-instruction_id_list, kwargs (the instructions' parameters, i.e. what the checkers test).
-""")
+Practice prompts (none is in either evaluation): the SmolTalk smol-constraints training split (HuggingFaceTB/smoltalk).
+Fields: id, source, prompt, instruction_id_list and kwargs (the verifiable instructions from IFEval's own registry,
+i.e. what the checkers test), response (a reference response by Qwen2.5-72B-Instruct that follows every instruction).
+""") | {"heldout": len(held_out)}
 
 
 def build_concise() -> dict:

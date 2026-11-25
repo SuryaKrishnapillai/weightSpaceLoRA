@@ -52,19 +52,21 @@ def test_concise_grader():
     assert long["correct"] and not long["concise"] and long["failure"] == "correct_but_long"
 
 
-def test_ifeval_grader_and_practice():
+def test_ifeval_grader():
     task = get_task("ifeval")
     item = {"prompt": "Write about tea. Do not use any commas.", "instruction_id_list": ["punctuation:no_comma"],
             "kwargs": [{}]}
     assert task.grade(item, "Tea is old and loved", "stop", 5)["correct"]
     assert not task.grade(item, "Tea, coffee", "stop", 5)["correct"]
-    a = ifeval.make_practice_item("Tell me about tea.", 3)
-    assert a == ifeval.make_practice_item("Tell me about tea.", 3)
-    assert 1 <= len(a["instruction_id_list"]) <= 3 and len(a["kwargs"]) == len(a["instruction_id_list"])
-    for i in range(300):
-        it = ifeval.make_practice_item("x", i)
-        for iid, kw in zip(it["instruction_id_list"], it["kwargs"]):
-            assert ifeval.satisfiable(iid, kw)
+    # a smol-constraints prompt with the instructions recovered from argilla/ifeval-like-data
+    item = {"prompt": "Describe a park. Your answer must contain a title, wrapped in double angular brackets, such as "
+                      "<<my title>>. In your response, the word park should appear at least 2 times.",
+            "instruction_id_list": ["detectable_format:title", "keywords:frequency"],
+            "kwargs": [{}, {"keyword": "park", "frequency": 2, "relation": "at least"}]}
+    graded = task.grade(item, "<<a park>>\nThe park is green. A park has trees.", "stop", 20)
+    assert graded["correct"] and graded["instructions_followed"] == [True, True]
+    assert task.grade(item, "The park is green.", "stop", 5)["instructions_followed"] == [False, False]
+    assert len(ifeval.load_test()) == 541
 
 
 def test_paired():
@@ -92,7 +94,9 @@ def test_gsm8k_grader():
 
     for text, value in [("18", 18), (r"18 \text{ dollars}", 18), (r"\$1,080", 1080), (r"5\%", 5), ("3.50", Fraction(7, 2)),
                         ("x = 7", 7), (r"\dfrac{1}{2}", Fraction(1, 2)), ("-12", -12), ("1{,}000", 1000),
-                        ("18 apples.", 18), ("2:30", None), ("5 and 6", None), ("1,2,3", None)]:
+                        ("18 apples.", 18), (r"\text{Profit: \$125}", 125), (r"55 \, \text{m/s}", 55),
+                        (r"\frac{3}{4} \text{ cup}", Fraction(3, 4)), ("2:30", None), ("5 and 6", None), ("1,2,3", None),
+                        ("260 + 20 = 280", None)]:
         assert parse_number(text) == value, text
     task = get_task("gsm8k")
     assert task.grade({"answer": "72"}, r"so \boxed{72} clips", "stop", 9)["correct"]

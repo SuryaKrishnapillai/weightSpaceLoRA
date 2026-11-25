@@ -12,8 +12,8 @@ NUMBER = re.compile(r"[-+]?(\d+(\.\d*)?|\.\d+)(/[-+]?(\d+(\.\d*)?|\.\d+))?")
 
 
 def parse_number(s: str | None) -> Fraction | None:
-    """A boxed answer as an exact number: units, currency, percent signs, thousands separators, \\text{} and x = are
-    dropped; \\frac{a}{b} and a/b are fractions. None if what is left is not a single number."""
+    """A boxed answer as an exact number: units, currency, percent signs, thousands separators, \\text{}, labels
+    ("x =", "Profit:") are dropped; \\frac{a}{b} and a/b are fractions. None if what is left is not a single number."""
     if s is None:
         return None
     t = re.sub(r"\\(?:text|textbf|mathrm|mbox|operatorname)\s*\{([^{}]*)\}", r" \1 ", s)
@@ -22,8 +22,8 @@ def parse_number(s: str | None) -> Fraction | None:
     t = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", t)
     t = re.sub(r"^\s*[A-Za-z]\w*\s*=\s*", "", t.strip())
     t = re.sub(r"\s+", " ", t).strip()
-    t = re.sub(r"^[A-Za-z ]+(?=[-+.\d])", "", t)  # leading words ("USD 5")
-    t = re.sub(r"(?<=[\d.])\s*[A-Za-z][A-Za-z .]*$", "", t).rstrip(".").strip()  # trailing units ("5 apples.")
+    t = re.sub(r"^[A-Za-z ]+:?\s*(?=[-+.\d])", "", t)  # leading words or a label ("USD 5", "Profit: 125")
+    t = re.sub(r"(?<=[\d.])\s*[A-Za-z][A-Za-z ./]*$", "", t).rstrip(".").strip()  # trailing units ("5 apples.", "55 m/s")
     if not NUMBER.fullmatch(t):
         return None
     num, _, den = t.partition("/")

@@ -50,6 +50,7 @@ def render_main(cfg: LabConfig) -> str:
     task = get_task(cfg.task, cfg.max_concise_tokens)
     info = cfg.build_info.get(cfg.task, {})
     values = {"proto": protocol(cfg.profile, task.max_tokens), "n_test": f"{info.get('test', 0):,}",
+              "n_heldout": f"{info.get('heldout', 0):,}",
               "n_practice": f"{info.get('practice', 0):,}", "L": cfg.max_concise_tokens,
               "test_samples": task.test_samples}
     task_text = yaml.safe_load((PROMPTS / "tasks.yaml").read_text())[cfg.task]

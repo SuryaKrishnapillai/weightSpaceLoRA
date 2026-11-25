@@ -12,8 +12,11 @@ This repo is a ready-to-run harness for that question. It follows MIT's
     constant.
   - Until 2026-11-24 the harness asked for a LoRA instead; the four LoRA runs are described in REPORT.md and
     `report/astra-lora-report.html`.
-- **Inspect + Codex.** The agent loop is [Inspect](https://inspect.aisi.org.uk/) running
-  [Codex CLI via inspect_swe](https://meridianlabs-ai.github.io/inspect_swe/codex_cli.html).
+- **Inspect.** The agent loop is [Inspect](https://inspect.aisi.org.uk/)'s `react` agent with only the two lab tools
+  and MIT's system message ("Answer the user's request."), so every agent model gets the same scaffold.
+  - `-T agent=codex` runs [Codex CLI via inspect_swe](https://meridianlabs-ai.github.io/inspect_swe/codex_cli.html)
+    instead, as in MIT's runs.
+  - The first Astra runs on GSM8K, TriviaQA and IFEval used Codex.
 - **Modal GPU.** The GPU is an H100 [Modal sandbox](https://meridianlabs-ai.github.io/inspect_sandboxes/modal.html).
 - **Target model:** Qwen3-0.6B, thinking off.
 - **Tasks:**
@@ -69,6 +72,7 @@ uv run inspect eval lora_astra/baseline -T task=gsm8k --model mockllm/model
 
 # 3. the experiment: Astra edits the weights with 50 forward passes, then a paired held-out evaluation
 uv run inspect eval lora_astra/edit_weights -T task=gsm8k -T budget=50 --model openrouter/openai/gpt-6-astra
+uv run inspect eval lora_astra/edit_weights -T task=gsm8k -T budget=50 --model openrouter/moonshotai/kimi-k3
 
 uv run inspect view                       # browse logs: every agent message, tool call and result
 
@@ -82,6 +86,7 @@ Useful `-T` options for `edit_weights`:
 |---|---|---|
 | `task` | `gsm8k` | `gsm8k`, `ifeval`, `concise` or `arith` |
 | `budget` | 50 | forward passes (MIT used 10, 25 and 50) |
+| `agent` | `react` | `react` (Inspect's agent; same scaffold for every model) or `codex` (Codex CLI) |
 | `kernel_runs` | 300 | Python executions allowed |
 | `kernel_timeout` | 900 | seconds per execution |
 | `max_concise_tokens` | 32 | length threshold L for `concise` |

@@ -1,14 +1,15 @@
-"""Prepare the sandbox, then run Codex CLI until the forward-pass budget is used. MIT re-prompted after every
-`codex exec` until the budget was spent and started a fresh conversation (with the notes) after failures; here each
-codex_cli call is one `codex exec`, resumed with a "continue" message while passes remain."""
+"""Prepare the sandbox, then run the agent until the forward-pass budget is used. Two harnesses:
+- react_agent: Inspect's react agent with only the two lab tools; the same scaffold for every model.
+- codex_agent: Codex CLI as in MIT's runs (MIT re-prompted after every `codex exec` until the budget was spent and
+  started a fresh conversation, with the notes, after failures)."""
 
 import json
 import logging
 from pathlib import Path
 
-from inspect_ai.agent import AgentState, BridgedToolsSpec
+from inspect_ai.agent import AgentPrompt, AgentState, BridgedToolsSpec, react
 from inspect_ai.log import transcript
-from inspect_ai.model import ChatMessageAssistant, ChatMessageUser, get_model
+from inspect_ai.model import ChatMessageAssistant, ChatMessageUser, CompactionSummary, get_model
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 from inspect_ai.util import LimitExceededError, sandbox
 from inspect_swe import codex_cli
@@ -19,7 +20,10 @@ from .tools import LAB, forward_pass_tool, kernel_runs_used, passes_used, python
 
 logger = logging.getLogger(__name__)
 
+NEUTRAL = "Answer the user's request."  # MIT's instructions.md
 NEUTRAL_INSTRUCTIONS = "/home/agent/.lab/instructions.md"
+AFTER_BUDGET_TURNS = 20  # react: tool-calling turns allowed after the last pass (e.g. restoring the best edit)
+COMPACTION_TOKENS = 200_000  # react: summarize the conversation beyond this (Codex auto-compacted at 240k)
 # Codex 0.167.0's own entries for gpt-6-astra / gpt-6-luna with its extra tooling removed so the agent sees only the
 # `lab` tools, called directly (as in MIT's harness): no code mode (`tool_mode`), no tool_search deferral of MCP tools
 # (`supports_search_tool`), no apply_patch, no experimental clock / async-message tools, no multi-agent.
@@ -64,7 +68,7 @@ def setup_lab(cfg: LabConfig, backend: str = "vllm", gpu_memory_utilization: flo
                                  timeout_retry=False)
         if r.returncode != 0:
             raise RuntimeError(f"sandbox setup failed:\n{r.stdout}\n{r.stderr}")
-        await sandbox().write_file(NEUTRAL_INSTRUCTIONS, "Answer the user's request.\n")
+        await sandbox().write_file(NEUTRAL_INSTRUCTIONS, NEUTRAL + "\n")
         await sandbox().write_file(SANDBOX_CATALOG, CODEX_CATALOG.read_text())
         await sandbox().exec(["chmod", "-R", "a+rX", "/home/agent/.lab"])
         await wait_fwd_ready()
@@ -84,8 +88,72 @@ async def read_notes(head: int = 3000, tail: int = 6000) -> str:
             f"the file is complete on disk ...]\n{notes[-tail:]}")
 
 
+def lab_counts(cfg: LabConfig) -> dict:
+    used = passes_used()
+    return {"used": used, "budget": cfg.budget, "left": cfg.budget - used, "runs": kernel_runs_used(),
+            "kernel_runs": cfg.kernel_runs}
+
+
+def spend_metadata(cfg: LabConfig) -> dict:
+    if cfg.max_cost_usd is None:
+        return {}
+    _, model_usd, gpu_usd = spend()
+    return {"model_usd": round(model_usd, 2), "gpu_usd": round(gpu_usd, 2)}
+
+
+def next_step(tool_calls: bool, used: int, budget: int, resumes: int, after_budget: int, max_resumes: int) -> str:
+    """What the react loop does after a turn: "go" on, "resume" (a continue message with the notes), ask for the
+    "final" answer, or "stop". The first reply without a tool call once the passes are used is the final answer."""
+    if tool_calls:
+        if used < budget or after_budget < AFTER_BUDGET_TURNS:
+            return "go"
+        return "final" if after_budget == AFTER_BUDGET_TURNS else ("go" if after_budget < 2 * AFTER_BUDGET_TURNS else "stop")
+    if used >= budget or resumes >= max_resumes:
+        return "stop"
+    return "resume"
+
+
 @solver
-def lab_agent(cfg: LabConfig, codex_version: str = "auto", codex_model_config: str | None = None,
+def react_agent(cfg: LabConfig, max_resumes: int = 60, neutral_instructions: bool = True) -> Solver:
+    async def solve(state: TaskState, generate: Generate) -> TaskState:
+        n = {"resumes": 0, "after_budget": 0}
+
+        async def on_continue(agent_state: AgentState) -> bool | str:
+            if cfg.max_cost_usd is not None:  # the cap left for model calls, as codex_agent's filter does
+                cap, _, gpu = spend()
+                state.cost_limit = max(cap - gpu, 0.0)
+            tool_calls, used = bool(agent_state.output.message.tool_calls), passes_used()
+            if tool_calls and used >= cfg.budget:
+                n["after_budget"] += 1
+            step = next_step(tool_calls, used, cfg.budget, n["resumes"], n["after_budget"], max_resumes)
+            if step == "resume":
+                n["resumes"] += 1
+                return render("continue", notes=await read_notes(), **lab_counts(cfg))
+            if step == "final":
+                return render("final", budget=cfg.budget)
+            return step == "go"
+
+        agent = react(
+            prompt=AgentPrompt(instructions=NEUTRAL if neutral_instructions else None, handoff_prompt=None,
+                               assistant_prompt=None, submit_prompt=None),
+            tools=[python_tool(cfg.kernel_runs, cfg.kernel_timeout), forward_pass_tool(cfg.budget)],
+            submit=False, on_continue=on_continue,
+            compaction=CompactionSummary(threshold=COMPACTION_TOKENS, memory=False),
+        )
+        agent_state = AgentState(messages=[ChatMessageUser(content=state.user_prompt.text)])
+        try:
+            agent_state = await agent(agent_state)
+        finally:  # also when a limit stops the run: keep the conversation and the counts
+            state.messages, state.output = agent_state.messages, agent_state.output
+            state.metadata["lab"] = {"agent": "react", "resumes": n["resumes"], **lab_counts(cfg),
+                                     **spend_metadata(cfg)}
+        return state
+
+    return solve
+
+
+@solver
+def codex_agent(cfg: LabConfig, codex_version: str = "auto", codex_model_config: str | None = None,
               max_resumes: int = 60, max_restarts: int = 3, neutral_instructions: bool = True,
               require_proposal: bool = True) -> Solver:
     async def solve(state: TaskState, generate: Generate) -> TaskState:
@@ -102,9 +170,7 @@ def lab_agent(cfg: LabConfig, codex_version: str = "auto", codex_model_config: s
         )
 
         def counts() -> dict:
-            used = passes_used()
-            return {"used": used, "budget": cfg.budget, "left": cfg.budget - used, "runs": kernel_runs_used(),
-                    "kernel_runs": cfg.kernel_runs}
+            return lab_counts(cfg)
 
         prompt = state.user_prompt.text
         messages = AgentState(messages=[ChatMessageUser(content=prompt)])
@@ -140,10 +206,8 @@ def lab_agent(cfg: LabConfig, codex_version: str = "auto", codex_model_config: s
                 transcript().info({"final_turn_failure": str(ex)[-3000:]})
         state.messages = messages.messages
         state.output = messages.output  # the agent's final answer
-        state.metadata["lab"] = {"resumes": resumes, "restarts": restarts, **counts()}
-        if cfg.max_cost_usd is not None:
-            _, model_usd, gpu_usd = spend()
-            state.metadata["lab"] |= {"model_usd": round(model_usd, 2), "gpu_usd": round(gpu_usd, 2)}
+        state.metadata["lab"] = {"agent": "codex", "resumes": resumes, "restarts": restarts, **counts(),
+                                 **spend_metadata(cfg)}
         return state
 
     return solve
