@@ -218,3 +218,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local Modal downloads and generated experiment artifacts
+.mplcache/
+runs/
+results/
+sweep-results/
+sweeps/

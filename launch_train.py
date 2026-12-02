@@ -1,6 +1,5 @@
 """Submit a job to the persistent Modal training deployment from a local shell."""
 import argparse
-import os
 import time
 import uuid
 from pathlib import Path
@@ -11,10 +10,15 @@ import yaml
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="configs/smoltalk_ifeval.yaml")
+    parser.add_argument("--config", default="configs/train/smoltalk_ifeval.yaml")
     parser.add_argument("--run-id", default="")
     parser.add_argument("--max-steps", type=int, default=-1)
-    parser.add_argument("--wandb", action="store_true")
+    wandb_group = parser.add_mutually_exclusive_group()
+    wandb_group.add_argument("--wandb", dest="wandb", action="store_true",
+                             help="Enable W&B logging (the default).")
+    wandb_group.add_argument("--no-wandb", dest="wandb", action="store_false",
+                             help="Disable W&B logging for this run.")
+    parser.set_defaults(wandb=True)
     parser.add_argument("--resume-from-checkpoint", default="")
     args = parser.parse_args()
 

@@ -6,9 +6,6 @@ dataset: HuggingFaceTB/smoltalk
 dataset_config: smol-constraints
 dataset_split: train
 dataset_revision: null
-eval_task: ifeval
-eval_batch_size: 16
-eval_limit: null
 
 gpu: H100!
 cpu: 4
@@ -24,7 +21,8 @@ warmup_ratio: 0.03
 weight_decay: 0.0
 optim: adamw_torch
 lr_scheduler_type: cosine
-assistant_only_loss: true
+assistant_only_loss: false
+completion_only_loss: true
 seed: 182
 lora_r: 64
 lora_alpha: 32
