@@ -1,0 +1,83 @@
+﻿# Experiment results and takeaways
+
+This file consolidates the durable findings from the Qwen3-0.6B fine-tuning investigation. Raw checkpoints, logs, generations, plots, and CSV exports are kept in the Modal Volume and can be downloaded again when needed.
+
+## Experimental setup and evaluation
+
+- Base model: `Qwen/Qwen3-0.6B`, revision `c1899de289a04d12100db370d81485cdf75e47ca`.
+- Training uses completion-only next-token cross entropy, masking prompts and padding. LoRA uses AdamW, rank 64 by default for early tasks, and Qwen attention/MLP projections (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`). Full fine-tuning is also supported.
+- The matched GSM8K evaluator uses the pinned 1,319-question `openai/gsm8k` test split; Qwen chat prompt with reasoning enabled in the user prompt and Qwen thinking disabled; 4 sampled completions per question at temperature 0.7, top-p 0.8, top-k 20; up to 4,096 new tokens; and exact numeric comparison against the final boxed answer. It uses vLLM 0.33.0 and deterministic per-question/sample seeds. The model revision, dataset revision, and held-out hash are recorded with results.
+- The SmolTalk run used the `smol-constraints` subset (34,424 train rows and 1,812 held-out rows in the loaded dataset) and IFEval's 541 prompts. The GSM8K training source has 7,473 train rows before removing four test-overlap items and reserving 500 examples for loss/accuracy diagnostics. The planned TriviaQA compaction task uses 8,000 training questions.
+- For IFEval, prompt-level strict accuracy is the primary reported score here: it asks whether all checks for each prompt pass under strict grading. Instruction-level accuracy counts individual checks, and loose grading is more permissive; these answer different questions and should not be mixed in the same headline result.
+
+## Main results
+
+### SmolTalk and IFEval
+
+The SmolTalk `smol-constraints` run used 2 epochs, batch 16, LR `3e-4`, cosine decay with 3% warmup, LoRA rank 64 / alpha 32 / dropout 0, and saved regular checkpoints. Token metrics on the dataset held-out split improve throughout training, while IFEval prompt-level strict accuracy declines and then partially recovers:
+
+| Checkpoint | Held-out assistant-token loss | Held-out assistant-token accuracy | IFEval prompt strict accuracy |
+| --- | ---: | ---: | ---: |
+| Base | 1.5273 | 64.37% | 59.15% |
+| 0.5 epoch | 0.9022 | 73.61% | 49.17% |
+| 1 epoch | 0.8474 | 75.04% | 49.17% |
+| 1.5 epochs | 0.8204 | 75.73% | 51.39% |
+| 2 epochs | 0.8110 | 75.98% | 52.68% |
+
+Thus teacher-forced token loss/accuracy and instruction-following generation accuracy are different measures; improving the former did not preserve the latter. For IFEval reporting, use prompt-level strict accuracy as the primary metric and keep the harness/version fixed.
+
+The run's base prompt-level strict result (**59.15%**) differs from the paper table's IFEval base (**56.84%**). Treat the run's IFEval trajectory as internally comparable across its own checkpoints; paper-to-run comparison needs a separate protocol parity check.
+
+### TriviaQA compaction
+
+Training used `mandarjoshi/trivia_qa` `rc.nocontext`, pinned to a Parquet export so the Modal job would not invoke the dataset repository's custom Python builder or download its large archive. The selected 8,000 unique train questions used seed 0 and were filtered against 1,000 unique validation questions sampled with seed 1. Prompts use `Question: ...\nAnswer:` and supervise the canonical answer string. The run config used rank 64 / alpha 32 LoRA, batch 16, AdamW at `1e-4`, cosine decay with 3% warmup, and two epochs.
+
+Evaluation greedily decoded 1,000 validation questions with lm-eval's `triviaqa` exact match after whitespace removal. The observed trajectory was:
+
+| Checkpoint | Exact match | Approx. 95% CI |
+| --- | ---: | ---: |
+| Base | 0.1% | ±0.20 pp |
+| 0.5 epoch | 11.4% | ±1.97 pp |
+| 1 epoch | 10.1% | ±1.87 pp |
+| 1.5 epochs | 11.6% | ±1.99 pp |
+| 2 epochs | 10.5% | ±1.90 pp |
+
+### GSM8K LoRA
+
+The pinned training split has 7,473 rows. Exact and 13-word overlap filtering removes 4 test-overlap rows; the 500-example training-derived validation slice is selected with seed 182, leaving 6,969 optimization rows. No exact normalized question overlap was found among train, validation, and test. Validation and test question/completion lengths are similar; length alone does not explain their base accuracy gap.
+
+The matched full-test GSM8K trajectory for rank 128 / alpha 64 LoRA, LR `3e-4`, two epochs, cosine plus 3% warmup:
+
+| Point | Step | Accuracy | 95% CI | Mean generated tokens |
+| --- | ---: | ---: | ---: | ---: |
+| Base | 0 | 62.81% | ±2.16 | 268.4 |
+| 0.5 epoch | 200 | 37.19% | ±2.06 | 177.6 |
+| 1 epoch | 400 | 42.19% | ±2.12 | 143.7 |
+| 1.5 epochs | 700 | 49.17% | ±2.21 | 112.0 |
+| 2 epochs | 872 | 49.13% | ±2.19 | 107.5 |
+
+Most errors are wrong numeric answers, not answer-box formatting or generation cutoffs. Paired outputs show changes in arithmetic, units, and interpretation; shorter reasoning traces correlate with training but do not explain every error. The adapter is functionally active, initialized to preserve base logits, has the expected rank/targets, and its saved weights load in the evaluator.
+
+The best matched GSM8K LoRA result so far is **58.32% (±2.14) at step 100**, 4.49 percentage points below the matched base score of 62.81% (±2.16). This constant-LR `1e-6` run used rank 128 / alpha 64 and batch 32. It fell to **40.92% (±2.00) at step 250**; 236/5,276 generations hit the output cap and 32 finished without an answer. Most errors were wrong numeric answers. The loaded adapter metadata confirmed rank 128, alpha 64, and the expected seven attention/MLP target modules. Batch size differs from earlier runs, so this does not isolate learning rate alone.
+
+A 25-condition LR/rank sweep on the same 500-question validation slice never beat the base. Mean accuracy was **43.25% at 0.5 epoch** and **50.11% at 2 epochs**, versus a validation base around **67.9%**. Its best checkpoint was **56.1%** at LR `3e-4`, rank 128, 2 epochs. A schedule comparison tested cosine with and without 3% warmup. Both ended near 55% on the 500-question generation validation set; removing warmup changed little, so warmup is not the main cause. Constant-LR cells from that older schedule grid were not completed.
+
+The step-0 LoRA adapter was checked to preserve base logits. This helps rule out a broken adapter initialization, but does not identify whether optimizer dynamics, update scale, or the train-objective/generation-metric gap drives the decline.
+
+## Data, objective, and failure analysis
+
+- Prompt construction and tokenized prompt prefixes match between GSM8K training and evaluation in the audited examples. No prompt/completion boundary mismatches or truncation were found; the longest training example was well under the 2,048-token cap.
+- The trainer's completion-only labels, model/adapter initialization, and adapter loading were audited. These checks make gross formatting or initialization bugs unlikely, but do not rule out optimizer dynamics or a train-objective/generation-metric gap.
+- The normalized training targets remove GSM8K `<<...>>` annotations in 98.7% of examples, but retain the readable arithmetic and result. This remains a possible formatting ablation, not an established cause.
+- Validation loss improves as generation accuracy falls on the same held-out items. Output review found actual arithmetic/quantity mistakes and altered interpretation, not merely extraction or answer-box failures. Better next-token likelihood is therefore not sufficient evidence of better GSM8K solving.
+- The toy LoRA task trained and evaluated successfully, validating the basic adapter training path; it does not prove that the GSM8K optimization setup is well-tuned.
+
+Paired-output examples make the change concrete: on a mileage problem, the base correctly counts 27 four-month periods and answers 999,000, while the adapter treats the rate as yearly and answers 83,250; on a discount comparison, the adapter reverses the savings calculation and returns -110 instead of 110. There are also cases where the adapter fixes a base error, such as counting motorcycle wheels correctly. The change is not uniformly harmful; it is a policy shift that improves some examples and breaks others.
+
+## Takeaways and unresolved questions
+
+- **The GSM8K regression is not an evaluation-base discrepancy.**
+- **The loss/accuracy divergence is behavioral, not just formatting.**
+
+The main unresolved question is why a small number of gradient-based updates causes such a large GSM8K accuracy collapse. The evidence points away from data overlap, prompt mismatch, truncation, LoRA initialization, broken completion masks, or answer extraction as the primary cause; it does not yet distinguish optimizer dynamics from update magnitude or the mismatch between teacher-forced token loss and sampled answer accuracy.
+

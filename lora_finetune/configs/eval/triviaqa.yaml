@@ -1,0 +1,23 @@
+# Held-out token metrics plus lm-eval TriviaQA alias exact-match generation.
+model: Qwen/Qwen3-0.6B
+model_revision: c1899de289a04d12100db370d81485cdf75e47ca
+dataset: mandarjoshi/trivia_qa
+dataset_config: rc.nocontext
+dataset_format: triviaqa
+dataset_load_format: parquet
+dataset_split: train
+dataset_revision: bd67746ffd85804fdc6b2ec5b00222ea26f8117e
+dataset_eval_split: validation
+dataset_eval_limit: 1000
+dataset_eval_sample_seed: 1
+num_train_epochs: 2
+max_seq_length: 2048
+completion_only_loss: true
+assistant_only_loss: false
+eval_task: triviaqa
+eval_batch_size: 16
+eval_limit: null
+eval_max_length: 2048
+eval_max_new_tokens: 1024
+eval_num_fewshot: 0
+eval_output_name: triviaqa-lm-eval-v1

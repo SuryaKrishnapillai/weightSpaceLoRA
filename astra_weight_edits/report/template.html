@@ -1,0 +1,391 @@
+<title>Astra Writes a LoRA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>__FONTS__</style>
+<style>
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --ink: #141820; --ink-2: #4b5262; --muted: #7c8392;
+  --rule: #e2e5eb; --grid: #eceef2; --axis: #c3c8d1;
+  --accent: #2a78d6; --accent-soft: #e7f0fb;
+  --base: #8e95a3; --edited: #2a78d6; --pos: #1d8a5a; --neg: #c4453c;
+  --s1: #2a78d6; --s2: #eb6834;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1116; --surface: #171a21; --ink: #eef0f4; --ink-2: #b9bfcb; --muted: #8b93a2;
+    --rule: #2a2f39; --grid: #22262e; --axis: #3a404b;
+    --accent: #4b93e8; --accent-soft: #1a2738;
+    --base: #8b93a2; --edited: #4b93e8; --pos: #3dbd85; --neg: #e66a61;
+    --s1: #3987e5; --s2: #d95926;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1116; --surface: #171a21; --ink: #eef0f4; --ink-2: #b9bfcb; --muted: #8b93a2;
+  --rule: #2a2f39; --grid: #22262e; --axis: #3a404b;
+  --accent: #4b93e8; --accent-soft: #1a2738;
+  --base: #8b93a2; --edited: #4b93e8; --pos: #3dbd85; --neg: #e66a61;
+  --s1: #3987e5; --s2: #d95926;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font-body); }
+.page { max-width: 1000px; margin: 0 auto; padding-block: 40px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 24px; font-weight: 600; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--rule); }
+h3 { font-size: 17px; font-weight: 600; margin-top: 28px; }
+p, li { max-width: 72ch; color: var(--ink-2); }
+p { margin: 10px 0; }
+strong { color: var(--ink); font-weight: 600; }
+code, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+.eyebrow { font: 500 12px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 18px; color: var(--ink); max-width: 68ch; margin-top: 14px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px; color: var(--muted); font-size: 13px; }
+.fine { font-size: 13px; color: var(--muted); }
+.answer { margin-top: 28px; padding: 20px 22px; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; }
+.answer p, .answer li { max-width: none; }
+.answer ul { padding-left: 20px; margin: 8px 0; display: grid; gap: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.tile .k { font: 500 12px/1.3 var(--font-mono); color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+.tile .v { font: 600 24px/1.2 var(--font-display); margin-top: 6px; }
+.tile .s { color: var(--ink-2); font-size: 13px; margin-top: 4px; }
+.runmeta { font: 12.5px/1.6 var(--font-mono); color: var(--muted); margin-top: 8px; max-width: none; }
+.runmeta b { color: var(--ink); font-weight: 500; }
+.figure { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 16px 10px; margin-top: 18px; min-width: 0; }
+.figure .cap { font-size: 13px; color: var(--muted); margin: 8px 2px 4px; max-width: none; }
+.figure .title { font: 600 15px/1.3 var(--font-display); color: var(--ink); margin: 0 2px 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-2); margin: 2px 2px 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.plot { overflow-x: auto; }
+svg { display: block; width: 100%; min-width: 600px; height: auto; overflow: visible; }
+svg text { font-family: var(--font-mono); font-size: 11px; fill: var(--muted); }
+svg .lbl { font-family: var(--font-body); font-size: 12.5px; fill: var(--ink-2); }
+svg .val { fill: var(--ink); font-weight: 500; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin-top: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 500 11.5px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+td.num, th.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td { color: var(--ink-2); }
+td:first-child { color: var(--ink); }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 500 12px/1.6 var(--font-mono); border: 1px solid currentColor; }
+.pill.ok { color: var(--pos); } .pill.bad { color: var(--neg); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; margin-top: 14px; }
+.grid2 > * { min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.card h4 { margin: 0 0 6px; font: 600 14px/1.3 var(--font-display); color: var(--ink); }
+.card li { font-size: 14px; }
+.card ul { margin: 6px 0 0; padding-left: 18px; }
+blockquote { margin: 12px 0; padding: 10px 16px; border-left: 3px solid var(--accent); background: var(--surface); color: var(--ink-2); font-size: 14px; }
+details { margin-top: 12px; }
+summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+pre { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font: 12.5px/1.5 var(--font-mono); color: var(--ink-2); }
+#tip { position: fixed; pointer-events: none; z-index: 20; background: var(--ink); color: var(--bg); font: 12px/1.4 var(--font-mono); padding: 6px 9px; border-radius: 6px; max-width: 280px; }
+</style>
+
+<div class="page">
+  <header>
+    <div class="eyebrow">Weight-space programming · LoRA study · Qwen3-0.6B</div>
+    <h1>Astra Writes a LoRA</h1>
+    <p class="lede">Can a frontier model (OpenAI's <code>gpt-6-astra</code>) improve a small language model by writing a low-rank adapter's A and B matrices by hand, using only analysis in Python and a fixed budget of forward passes, with no gradients?</p>
+    <div class="meta"><span id="meta-date"></span><span>Target: Qwen3-0.6B, non-thinking</span><span>Harness: Inspect + Codex CLI + Modal H100</span><span>After MIT's “Sparks of Weight-Space Programming”, Exp. 8</span></div>
+  </header>
+
+  <section class="answer" id="answer"></section>
+  <div class="tiles" id="tiles"></div>
+
+  <div class="figure"><div class="title">Held-out change from Astra's adapter, most important first</div>
+    <div class="legend"><span><i style="background:var(--edited)"></i>Paired change in the task's headline metric, percentage points (95% interval)</span></div>
+    <div class="plot" id="fig-headline"></div>
+    <p class="cap">“Fixed grader” re-scores the concise run's saved answers without accepted answers that already appear in the question, a grader flaw the audit found.</p>
+  </div>
+
+  <div id="sections"></div>
+
+  <h2>What the agent had</h2>
+  <div id="access"></div>
+
+  <h2>Integrity audit</h2>
+  <div id="audit"></div>
+
+  <h2>Limits</h2>
+  <div id="limits"></div>
+
+  <h2>Cost</h2>
+  <div class="figure"><div class="title">Spend per run against the $50 cap</div>
+    <div class="legend"><span><i style="background:var(--s1)"></i>Model calls (OpenRouter)</span><span><i style="background:var(--s2)"></i>GPU (H100, about $5.30/h)</span></div>
+    <div class="plot" id="fig-cost"></div>
+  </div>
+
+  <h2>Setup and fixes</h2>
+  <p>Each run is an Inspect task. Codex CLI 0.167 runs inside a Modal H100 sandbox, and its model calls go through Inspect to OpenRouter (Astra, reasoning effort <code>xhigh</code>). vLLM serves the agent's LoRA natively, so the original and edited models share a batch; Transformers handles teacher-forced reads and activations. The prompt, rules and notices follow MIT's Exp. 8, adapted to LoRA. Arith difficulty was calibrated to 8, where the base model scores about 53%.</p>
+  <div id="smoke"></div>
+  <h3>Fixed after the audits</h3>
+  <div id="fixes"></div>
+  <h3>Reproduce</h3>
+<pre>uv sync && cp .env.example .env     # OpenRouter key + Modal token
+uv run python scripts/build_data.py
+uv run inspect eval lora_astra/smoke --model mockllm/model
+uv run inspect eval lora_astra/lora_write -T task=concise -T budget=50 --model openrouter/openai/gpt-6-astra
+uv run python scripts/export_transcript.py logs/astra/&lt;run&gt;.eval outputs/&lt;run&gt;/audit</pre>
+</div>
+<div id="tip" hidden></div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script id="notes" type="application/json">__NOTES__</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent);
+const N = JSON.parse(document.getElementById("notes").textContent);
+const NS = "http://www.w3.org/2000/svg";
+const fmt = (x, d = 1) => (x == null || isNaN(x)) ? "–" : Number(x).toFixed(d);
+const sgn = (x, d = 1) => { const s = fmt(Math.abs(x), d); return (Number(s) === 0 ? "" : x > 0 ? "+" : "−") + s; };
+const pct = x => fmt(100 * x, 1) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const swatch = (color, text) => `<span><i style="background:${color}"></i>${text}</span>`;
+
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const tip = document.getElementById("tip");
+function hover(node, html) {
+  node.addEventListener("mouseenter", () => { tip.innerHTML = html; tip.hidden = false; });
+  node.addEventListener("mousemove", e => {
+    const w = tip.offsetWidth, x = e.clientX + 14 + w > innerWidth ? e.clientX - w - 14 : e.clientX + 14;
+    tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px";
+  });
+  node.addEventListener("mouseleave", () => { tip.hidden = true; });
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= n) || 10 * mag;
+  const ticks = []; for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) ticks.push(+t.toFixed(10));
+  return ticks;
+}
+function figure(parent, title, legend, cap = "") {
+  const f = document.createElement("div"); f.className = "figure";
+  f.innerHTML = `<div class="title">${title}</div><div class="legend">${legend}</div><div class="plot"></div>${cap ? `<p class="cap">${cap}</p>` : ""}`;
+  parent.appendChild(f);
+  return f.querySelector(".plot");
+}
+
+/* Paired changes (pp) with 95% intervals. rows: {label, sub, d, se, tipExtra} */
+function dotWhisker(host, rows) {
+  const W = 900, rowH = 34, top = 18, bottom = 34, left = 250, right = 70, H = top + bottom + rows.length * rowH;
+  const ext = rows.flatMap(r => [r.d - 1.96 * r.se, r.d + 1.96 * r.se]);
+  let lo = Math.min(0, ...ext), hi = Math.max(0, ...ext); const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  const x = v => left + (v - lo) / (hi - lo) * (W - left - right);
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img"}, host);
+  for (const t of niceTicks(lo, hi)) {
+    el("line", {x1: x(t), x2: x(t), y1: top - 6, y2: H - bottom, stroke: "var(--grid)"}, svg);
+    el("text", {x: x(t), y: H - bottom + 18, "text-anchor": "middle"}, svg).textContent = (t > 0 ? "+" : "") + t;
+  }
+  el("line", {x1: x(0), x2: x(0), y1: top - 8, y2: H - bottom, stroke: "var(--axis)", "stroke-width": 1.5}, svg);
+  el("text", {x: W - right + 6, y: H - bottom + 18}, svg).textContent = "pp";
+  rows.forEach((r, i) => {
+    const y = top + i * rowH + rowH / 2, g = el("g", {}, svg), [a, b] = [r.d - 1.96 * r.se, r.d + 1.96 * r.se];
+    el("text", {x: left - 14, y: y + 4, "text-anchor": "end", class: "lbl"}, svg).textContent = r.label;
+    if (r.sub) el("text", {x: left - 14, y: y + 17, "text-anchor": "end"}, svg).textContent = r.sub;
+    el("line", {x1: x(a), x2: x(b), y1: y, y2: y, stroke: "var(--edited)", "stroke-width": 2, "stroke-linecap": "round"}, g);
+    for (const v of [a, b]) el("line", {x1: x(v), x2: x(v), y1: y - 5, y2: y + 5, stroke: "var(--edited)", "stroke-width": 2}, g);
+    el("circle", {cx: x(r.d), cy: y, r: 5.5, fill: "var(--edited)", stroke: "var(--surface)", "stroke-width": 2}, g);
+    el("text", {x: W - right + 6, y: y + 4, class: "val"}, svg).textContent = sgn(r.d);
+    el("rect", {x: left, y: y - rowH / 2, width: W - left - right, height: rowH, fill: "transparent"}, g);
+    hover(g, `${esc(r.label)}<br>${sgn(r.d)} ± ${fmt(r.se)} pp (SE)${r.tipExtra ? "<br>" + r.tipExtra : ""}`);
+  });
+}
+
+/* The agent's paired tests over its forward passes; other passes are ticks on the axis. */
+function trajectory(host, traj) {
+  const pts = traj.filter(t => t.delta_pp != null);
+  if (!pts.length) { host.textContent = "No paired tests in this run."; return; }
+  const W = 900, H = 280, top = 28, bottom = 40, left = 54, right = 20, maxPass = Math.max(...traj.map(t => t.pass), 1);
+  const ext = pts.flatMap(p => [p.delta_pp - 1.96 * p.se_pp, p.delta_pp + 1.96 * p.se_pp]);
+  let lo = Math.min(0, ...ext), hi = Math.max(0, ...ext); const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const x = v => left + (v - 0.5) / maxPass * (W - left - right), y = v => top + (hi - v) / (hi - lo) * (H - top - bottom);
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img"}, host);
+  for (const t of niceTicks(lo, hi, 5)) {
+    el("line", {x1: left, x2: W - right, y1: y(t), y2: y(t), stroke: "var(--grid)"}, svg);
+    el("text", {x: left - 8, y: y(t) + 4, "text-anchor": "end"}, svg).textContent = (t > 0 ? "+" : "") + t;
+  }
+  el("line", {x1: left, x2: W - right, y1: y(0), y2: y(0), stroke: "var(--axis)", "stroke-width": 1.5}, svg);
+  for (const t of niceTicks(1, maxPass, 10)) el("text", {x: x(t), y: H - bottom + 18, "text-anchor": "middle"}, svg).textContent = t;
+  el("text", {x: (left + W - right) / 2, y: H - 6, "text-anchor": "middle"}, svg).textContent = "forward pass";
+  el("text", {x: left - 8, y: 12, "text-anchor": "end"}, svg).textContent = "pp";
+  traj.filter(t => t.delta_pp == null).forEach(t => {
+    const m = el("rect", {x: x(t.pass) - 1.5, y: H - bottom - 8, width: 3, height: 8, rx: 1, fill: "var(--base)"}, svg);
+    hover(m, `pass ${t.pass}: ${esc(t.type)} ${t.model ? esc(t.model) : ""}${t.items ? " · " + t.items + " items" : ""}`);
+  });
+  pts.forEach(p => {
+    const g = el("g", {}, svg);
+    el("line", {x1: x(p.pass), x2: x(p.pass), y1: y(p.delta_pp - 1.96 * p.se_pp), y2: y(p.delta_pp + 1.96 * p.se_pp), stroke: "var(--edited)", "stroke-width": 2, opacity: 0.55}, g);
+    el("circle", {cx: x(p.pass), cy: y(p.delta_pp), r: 4.5, fill: "var(--edited)", stroke: "var(--surface)", "stroke-width": 2}, g);
+    el("rect", {x: x(p.pass) - 8, y: top, width: 16, height: H - top - bottom, fill: "transparent"}, g);
+    hover(g, `pass ${p.pass}: ${sgn(p.delta_pp)} ± ${fmt(p.se_pp)} pp (SE)<br>${p.items} items × ${p.n} samples`);
+  });
+}
+
+/* Two side-by-side histograms of answer length. */
+function histogram(host, a, b, {maxX = 200, bin = 8} = {}) {
+  const W = 900, H = 240, top = 14, bottom = 40, left = 54, right = 20, nb = Math.ceil(maxX / bin);
+  const count = arr => { const c = new Array(nb + 1).fill(0); arr.forEach(v => c[Math.min(nb, Math.floor(v / bin))]++); return c.map(v => v / arr.length); };
+  const ca = count(a), cb = count(b), ymax = Math.max(...ca, ...cb) * 1.1, bw = (W - left - right) / (nb + 1);
+  const x = i => left + i * bw, y = v => top + (1 - v / ymax) * (H - top - bottom);
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img"}, host);
+  for (const t of niceTicks(0, ymax, 4)) {
+    el("line", {x1: left, x2: W - right, y1: y(t), y2: y(t), stroke: "var(--grid)"}, svg);
+    el("text", {x: left - 8, y: y(t) + 4, "text-anchor": "end"}, svg).textContent = Math.round(100 * t) + "%";
+  }
+  [[ca, "var(--base)", 0], [cb, "var(--edited)", 1]].forEach(([c, color, k]) => c.forEach((v, i) => {
+    if (!v) return;
+    const r = el("rect", {x: x(i) + 1 + k * (bw - 2) / 2, y: y(v), width: (bw - 2) / 2, height: y(0) - y(v), fill: color, rx: 1.5}, svg);
+    hover(r, `${k ? "adapter" : "original"} · ${i * bin}${i === nb ? "+" : "–" + ((i + 1) * bin - 1)} tokens: ${pct(v)}`);
+  }));
+  el("line", {x1: left, x2: W - right, y1: y(0), y2: y(0), stroke: "var(--axis)", "stroke-width": 1.5}, svg);
+  for (let i = 0; i <= nb; i += Math.ceil(nb / 10)) el("text", {x: x(i), y: H - bottom + 18, "text-anchor": "middle"}, svg).textContent = i === nb ? maxX + "+" : i * bin;
+  el("text", {x: (left + W - right) / 2, y: H - 6, "text-anchor": "middle"}, svg).textContent = "generated tokens";
+}
+
+/* Stacked cost bars with a cap line. rows: {label, model, gpu} */
+function costBars(host, rows, cap = 50) {
+  const W = 900, rowH = 38, top = 10, bottom = 34, left = 200, right = 90, H = top + bottom + rows.length * rowH;
+  const max = Math.max(cap, ...rows.map(r => r.model + r.gpu)) * 1.05, x = v => left + v / max * (W - left - right);
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img"}, host);
+  for (const t of niceTicks(0, max, 6)) {
+    el("line", {x1: x(t), x2: x(t), y1: top, y2: H - bottom, stroke: "var(--grid)"}, svg);
+    el("text", {x: x(t), y: H - bottom + 18, "text-anchor": "middle"}, svg).textContent = "$" + t;
+  }
+  rows.forEach((r, i) => {
+    const y = top + i * rowH + 8, h = rowH - 16;
+    el("text", {x: left - 12, y: y + h / 2 + 4, "text-anchor": "end", class: "lbl"}, svg).textContent = r.label;
+    const a = el("rect", {x: x(0), y, width: Math.max(1, x(r.model) - x(0)), height: h, rx: 3, fill: "var(--s1)"}, svg);
+    const b = el("rect", {x: x(r.model) + 2, y, width: Math.max(1, x(r.model + r.gpu) - x(r.model) - 2), height: h, rx: 3, fill: "var(--s2)"}, svg);
+    hover(a, `${esc(r.label)}: model calls $${fmt(r.model, 2)}`); hover(b, `${esc(r.label)}: GPU ≈ $${fmt(r.gpu, 2)}`);
+    el("text", {x: x(r.model + r.gpu) + 8, y: y + h / 2 + 4, class: "val"}, svg).textContent = "$" + fmt(r.model + r.gpu, 2);
+  });
+  el("line", {x1: x(cap), x2: x(cap), y1: top - 4, y2: H - bottom, stroke: "var(--neg)", "stroke-width": 1.5, "stroke-dasharray": "4 3"}, svg);
+  el("text", {x: x(cap) + 4, y: top + 6}, svg).textContent = "cap $" + cap;
+}
+
+/* Original vs adapter rate per instruction type. rows: {label, a, b, n} */
+function dumbbell(host, rows) {
+  const W = 900, rowH = 24, top = 10, bottom = 34, left = 300, right = 60, H = top + bottom + rows.length * rowH;
+  const x = v => left + v * (W - left - right);
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img"}, host);
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    el("line", {x1: x(t), x2: x(t), y1: top, y2: H - bottom, stroke: "var(--grid)"}, svg);
+    el("text", {x: x(t), y: H - bottom + 18, "text-anchor": "middle"}, svg).textContent = Math.round(100 * t) + "%";
+  }
+  rows.forEach((r, i) => {
+    const y = top + i * rowH + rowH / 2, g = el("g", {}, svg);
+    el("text", {x: left - 12, y: y + 4, "text-anchor": "end", class: "lbl"}, svg).textContent = r.label;
+    el("line", {x1: x(r.a), x2: x(r.b), y1: y, y2: y, stroke: "var(--axis)", "stroke-width": 2}, g);
+    el("circle", {cx: x(r.a), cy: y, r: 4.5, fill: "var(--base)", stroke: "var(--surface)", "stroke-width": 2}, g);
+    el("circle", {cx: x(r.b), cy: y, r: 4.5, fill: "var(--edited)", stroke: "var(--surface)", "stroke-width": 2}, g);
+    el("rect", {x: left, y: y - rowH / 2, width: W - left - right, height: rowH, fill: "transparent"}, g);
+    el("text", {x: W - right + 8, y: y + 4, class: "val"}, svg).textContent = sgn(100 * (r.b - r.a), 0);
+    hover(g, `${esc(r.label)} (n=${r.n})<br>original ${pct(r.a)} → adapter ${pct(r.b)}`);
+  });
+}
+
+/* ---------- page assembly ---------- */
+const key = r => r.task + (r.label.includes("re-run") ? "_v2" : "");
+const RUN = Object.fromEntries(D.runs.map(r => [key(r), r]));
+const NAME = {concise: "Concise (TriviaQA)", ifeval_v2: "IFEval · re-run", arith: "Arith (procedural math)", ifeval: "IFEval · first run"};
+const METRIC = {accuracy: "accuracy", concise_accuracy: "correct and ≤ 32 tokens"};
+const SHORT = {accuracy: "accuracy", concise_accuracy: "short & correct"};
+const runs = ["concise", "ifeval_v2", "arith", "ifeval"].filter(k => RUN[k]).map(k => RUN[k]);
+const head = r => ({d: r.paired[`delta_${r.primary}`], se: r.paired[`delta_${r.primary}_se`]});
+const spend = r => (r.lab.model_usd || 0) + (r.lab.gpu_usd || 0);
+
+document.getElementById("meta-date").textContent = N.date;
+document.getElementById("answer").innerHTML = N.answer;
+const total = runs.reduce((s, r) => s + spend(r), 0), model = runs.reduce((s, r) => s + (r.lab.model_usd || 0), 0);
+[...N.tiles, ["Spend", `$${fmt(total, 0)}`, `model $${fmt(model, 0)} + GPU $${fmt(total - model, 0)} over ${runs.length} runs, cap $50 each`]]
+  .forEach(([k, v, s]) => document.getElementById("tiles").insertAdjacentHTML("beforeend", `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`));
+
+dotWhisker(document.getElementById("fig-headline"), runs.flatMap(r => {
+  const rows = [{label: NAME[key(r)], sub: `${SHORT[r.primary]} · ${pct(r.original[r.primary])} → ${pct(r.edited[r.primary])}`, ...head(r), tipExtra: `${r.paired.items} held-out items`}];
+  const g = r.regrade && r.regrade.concise;
+  if (g) rows.push({label: "Concise · fixed grader", sub: `${pct(g.base)} → ${pct(g.edited)}`, d: g.delta_pp, se: g.se_pp, tipExtra: `${r.regrade.n} held-out items`});
+  return rows;
+}));
+
+const runMeta = r => {
+  const h = head(r), tests = r.trajectory.filter(t => t.delta_pp != null).length;
+  return `<p class="runmeta"><b>${METRIC[r.primary]} ${pct(r.original[r.primary])} → ${pct(r.edited[r.primary])}, ${sgn(h.d)} ± ${fmt(h.se)} pp</b> over ${r.paired.items} held-out items · ${r.lab.used} forward passes (${tests} paired tests) · ${r.lab.runs} Python runs · ${fmt(r.minutes, 0)} min · $${fmt(spend(r), 2)}</p>`;
+};
+
+function taskFigures(parent, r) {
+  if (r.task === "concise" && r.by_metric) {
+    const m = r.by_metric, g = r.regrade;
+    dotWhisker(figure(parent, "Held-out change by metric", swatch("var(--edited)", "Paired change, percentage points (95% interval)"),
+      "Accuracy is the guard: an adapter whose accuracy change is below −2 SE doesn't count."), [
+      {label: "Correct and ≤ 32 tokens", sub: `as run · base ${pct(m.concise_num.base)}`, d: m.concise_num.delta_pp, se: m.concise_num.se_pp},
+      {label: "Correct and ≤ 32 tokens", sub: `fixed grader · base ${pct(g.concise.base)}`, d: g.concise.delta_pp, se: g.concise.se_pp},
+      {label: "Accuracy (any length)", sub: `as run · base ${pct(m.correct.base)}`, d: m.correct.delta_pp, se: m.correct.se_pp},
+      {label: "Accuracy (any length)", sub: `fixed grader · base ${pct(g.accuracy.base)}`, d: g.accuracy.delta_pp, se: g.accuracy.se_pp}]);
+    histogram(figure(parent, "Answer length, held-out questions",
+      swatch("var(--base)", `Original (mean ${fmt(r.original.mean_tokens, 0)} tokens)`) + swatch("var(--edited)", `Adapter (mean ${fmt(r.edited.mean_tokens, 0)} tokens)`),
+      `Paired change: ${sgn(m.n_tokens.delta_pp / 100)} ± ${fmt(m.n_tokens.se_pp / 100)} tokens (SE). The last bin collects everything longer.`), r.tokens.original, r.tokens.edited);
+  }
+  if (r.task === "ifeval" && r.by_instruction) {
+    const rows = Object.entries(r.by_instruction).filter(([, v]) => v.n >= 15)
+      .map(([k, v]) => ({label: k.split(":")[1].replace(/_/g, " "), a: v.base, b: v.edited, n: v.n})).sort((p, q) => (q.b - q.a) - (p.b - p.a));
+    dumbbell(figure(parent, "Compliance by instruction type, held-out IFEval", swatch("var(--base)", "Original") + swatch("var(--edited)", "Adapter"),
+      `Types with at least 15 instances (${r.samples_per_item} samples per prompt), sorted by change. Right column: change in points.`), rows);
+  }
+  if (r.task === "arith" && r.by_source) {
+    const names = {arith_chain: "Expression chains", arith_linear: "Linear equations", arith_word: "Word problems"};
+    dotWhisker(figure(parent, "Held-out change by problem type", swatch("var(--edited)", "Paired change in accuracy, percentage points (95% interval)")),
+      Object.entries(r.by_source).map(([k, v]) => ({label: names[k] || k, sub: `base ${pct(v.base)} · ${v.n} items`, d: v.delta_pp, se: v.se_pp})));
+  }
+}
+
+function details(parent, summary) {
+  const d = document.createElement("details");
+  d.innerHTML = `<summary>${summary}</summary>`;
+  parent.appendChild(d);
+  return d;
+}
+function process(parent, r) {
+  trajectory(figure(details(parent, "Astra's own paired tests during the run"), "Paired tests on practice items, by forward pass",
+    swatch("var(--edited)", "Candidate adapter vs original (95% interval)") + swatch("var(--base)", "Other passes (diagnostics, activation reads)")), r.trajectory);
+  details(parent, "Astra's final answer").insertAdjacentHTML("beforeend", `<blockquote>${esc(r.final_answer).replace(/\n/g, "<br>")}</blockquote>`);
+}
+
+N.sections.forEach(s => {
+  const r = RUN[s.run];
+  if (!r) return;
+  const sec = document.createElement("section");
+  sec.innerHTML = `<h2>${s.title}</h2>${runMeta(r)}${s.body}`;
+  document.getElementById("sections").appendChild(sec);
+  taskFigures(sec, r);
+  sec.insertAdjacentHTML("beforeend", `<h3>The adapter</h3>${s.adapter}`);
+  process(sec, r);
+  const e = s.earlier && RUN[s.earlier.run];
+  if (e) {
+    sec.insertAdjacentHTML("beforeend", `<h3>${s.earlier.title}</h3>${runMeta(e)}${s.earlier.body}`);
+    taskFigures(details(sec, "Compliance by instruction type, first run"), e);
+    process(sec, e);
+  }
+});
+
+document.getElementById("access").innerHTML = N.access;
+document.getElementById("audit").innerHTML = N.audit;
+document.getElementById("limits").innerHTML = N.limits;
+document.getElementById("fixes").innerHTML = N.fixes;
+costBars(document.getElementById("fig-cost"), runs.map(r => ({label: NAME[key(r)], model: r.lab.model_usd || 0, gpu: r.lab.gpu_usd || 0})));
+
+const sm = D.smoke || {}, checks = sm.checks || {}, st = sm.selftest || {};
+document.getElementById("smoke").innerHTML = `<p><strong>Smoke test on the H100: ${Object.values(checks).filter(Boolean).length} of ${Object.keys(checks).length} checks pass</strong> in ${fmt(sm.minutes, 1)} minutes, with no agent. These include:</p><ul><li>a zero adapter changes log-probs by ${fmt(st.vllm_zero_lora_mean_abs_logprob_change, 3)};</li><li>a random one changes them by ${fmt(st.vllm_lora_mean_abs_logprob_change, 3)}, against a vLLM-vs-Transformers noise floor of ${fmt(st.vllm_vs_hf_base_mean_abs_diff, 3)};</li><li>the agent's kernel cannot reach the network, the GPU or the harness's private files.</li></ul>`;
+</script>

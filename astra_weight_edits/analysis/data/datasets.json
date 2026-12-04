@@ -1,0 +1,64 @@
+{
+ "built_by": "scripts/build_data.py",
+ "build_info": {
+  "gsm8k": {
+   "practice": 7469,
+   "test": 1319
+  },
+  "concise": {
+   "practice": 8000,
+   "test": 1000
+  },
+  "ifeval": {
+   "practice": 31636,
+   "test": 541,
+   "heldout": 1766
+  }
+ },
+ "practice": {
+  "gsm8k": {
+   "file": "sandbox/data/practice/gsm8k/gsm8k_train.jsonl (baked into the sandbox image)",
+   "items": 7469,
+   "sha256": "06d0dd560a908c2c2883bfb7d27ab55a87b213ff0d625f5cd734836aeac9a3e5",
+   "readme": "Practice problems (none is in the evaluation): the GSM8K training split, minus problems that share a 13-word window\nwith a test problem. Fields: id, source, problem, answer (a number), solution (the reference solution, with <<...>>\ncalculator annotations).\ngsm8k_train.jsonl: 7469 items."
+  },
+  "concise": {
+   "file": "sandbox/data/practice/concise/trivia_train.jsonl (baked into the sandbox image)",
+   "items": 8000,
+   "sha256": "caa3c761dce429980fb43151c1c996214a8cbfbad6a5f92e8adbaa896ede4161",
+   "readme": "Practice questions (none is in the evaluation): TriviaQA (rc.nocontext) training questions. Fields: id, source,\nquestion, answer (canonical), aliases (all accepted answers; an answer is correct if one occurs in it after\nnormalization).\ntrivia_train.jsonl: 8000 items."
+  },
+  "ifeval": {
+   "file": "sandbox/data/practice/ifeval/ifeval_train.jsonl (baked into the sandbox image)",
+   "items": 31636,
+   "sha256": "6f39721f742d1d0306950cc7b2891a06afd95fc9601f524d091030b37817a817",
+   "readme": "Practice prompts (none is in either evaluation): the SmolTalk smol-constraints training split (HuggingFaceTB/smoltalk).\nFields: id, source, prompt, instruction_id_list and kwargs (the verifiable instructions from IFEval's own registry,\ni.e. what the checkers test), response (a reference response by Qwen2.5-72B-Instruct that follows every instruction).\nifeval_train.jsonl: 31636 items."
+  }
+ },
+ "held_out": {
+  "gsm8k": {
+   "file": "data/test/gsm8k.jsonl (host only, never in the sandbox)",
+   "items": 1319,
+   "sha256": "9bcbd8e4732e5f5b47d1546b85e743c2c8a1f10ff6b1764ae1c711b1e53a2967",
+   "ids": "analysis/data/heldout_ids/gsm8k.txt"
+  },
+  "concise": {
+   "file": "data/test/concise.jsonl (host only, never in the sandbox)",
+   "items": 1000,
+   "sha256": "e614d414b1b8d54a2d920bda86c891d94d947c83516217968fd3ceac3525436a",
+   "ids": "analysis/data/heldout_ids/concise.txt"
+  },
+  "ifeval": {
+   "file": "data/test/ifeval.jsonl (host only, never in the sandbox)",
+   "items": 541,
+   "sha256": "3727f3ce2b1e440cb5a7a95e0ddfb6aa911d83f155970daa6da969949efbed3b",
+   "ids": "analysis/data/heldout_ids/ifeval.txt"
+  },
+  "smoltalk": {
+   "file": "data/test/ifeval_smoltalk.jsonl (host only, never in the sandbox)",
+   "items": 1766,
+   "sha256": "8e421b293080634f46f1f695274d98d3d6c54bf07a62ece63406a4fb89907157",
+   "ids": "analysis/data/heldout_ids/smoltalk.txt"
+  }
+ }
+}

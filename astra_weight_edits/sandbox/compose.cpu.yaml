@@ -1,0 +1,9 @@
+# Local CPU sandbox: -T sandbox_kind=docker-cpu -T profile=qwen3_tiny_test -T backend=hf
+services:
+  default:
+    build:
+      context: .
+      dockerfile: Dockerfile.cpu
+    init: true
+    command: ["tail", "-f", "/dev/null"]
+    network_mode: none

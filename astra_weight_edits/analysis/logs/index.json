@@ -1,0 +1,65 @@
+[
+ {
+  "file": "analysis/logs/gsm8k_baseline.eval",
+  "task": "gsm8k",
+  "agent": "baseline",
+  "harness": null,
+  "original_log": "logs/gsm8k/2026-11-25T03-57-54-00-00_baseline_YNNXDTQUkFDTT2yBrUxgf3.eval"
+ },
+ {
+  "file": "analysis/logs/gsm8k_astra_codex.eval",
+  "task": "gsm8k",
+  "agent": "astra",
+  "harness": "codex",
+  "original_log": "logs/gsm8k/2026-11-24T23-59-22-00-00_edit-weights_Yqmw72XGX43argUHNty5uN.eval"
+ },
+ {
+  "file": "analysis/logs/gsm8k_kimi-k3_react.eval",
+  "task": "gsm8k",
+  "agent": "kimi-k3",
+  "harness": "react",
+  "original_log": "logs/gsm8k/2026-11-25T01-54-07-00-00_edit-weights_ccHsWqPhYoSKgopDsCLuW2.eval"
+ },
+ {
+  "file": "analysis/logs/concise_baseline.eval",
+  "task": "concise",
+  "agent": "baseline",
+  "harness": null,
+  "original_log": "logs/concise/2026-11-25T00-22-13-00-00_baseline_cpBCJaXegBGr5MuMPriJZR.eval"
+ },
+ {
+  "file": "analysis/logs/concise_astra_codex.eval",
+  "task": "concise",
+  "agent": "astra",
+  "harness": "codex",
+  "original_log": "logs/concise/2026-11-25T00-24-49-00-00_edit-weights_Gv2xJuiBJiLgZ7cG2Bu92r.eval"
+ },
+ {
+  "file": "analysis/logs/concise_kimi-k3_react.eval",
+  "task": "concise",
+  "agent": "kimi-k3",
+  "harness": "react",
+  "original_log": "logs/concise/2026-11-25T01-54-10-00-00_edit-weights_TcrpEugJ7PtbCdVbYAsPWa.eval"
+ },
+ {
+  "file": "analysis/logs/ifeval_baseline.eval",
+  "task": "ifeval",
+  "agent": "baseline",
+  "harness": null,
+  "original_log": "logs/ifeval/2026-11-25T00-39-47-00-00_baseline_JrqbhUicCdUq6JNPqDscTq.eval"
+ },
+ {
+  "file": "analysis/logs/ifeval_astra_codex.eval",
+  "task": "ifeval",
+  "agent": "astra",
+  "harness": "codex",
+  "original_log": "logs/ifeval/2026-11-25T00-52-24-00-00_edit-weights_PLJKapaUCb5DTJfGFc9Ksa.eval"
+ },
+ {
+  "file": "analysis/logs/ifeval_kimi-k3_react.eval",
+  "task": "ifeval",
+  "agent": "kimi-k3",
+  "harness": "react",
+  "original_log": "logs/ifeval/2026-11-25T01-54-14-00-00_edit-weights_WvZR7osfkm5bq9qJtNuaLE.eval"
+ }
+]

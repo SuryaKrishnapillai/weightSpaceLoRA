@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "weightspace-mezo"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["modal==1.6.3"]
+
+[project.optional-dependencies]
+compute = [
+    "torch==2.15.0",
+    "transformers==5.22.1",
+    "datasets==5.1.0",
+    "peft==0.21.0",
+    "lm-eval[hf,ifeval]==0.4.13",
+    "numpy==2.5.4",
+]
+test = ["pytest>=8", "torch==2.15.0"]
+
+[tool.setuptools.packages.find]
+include = ["mezo*"]

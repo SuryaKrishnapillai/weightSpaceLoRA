@@ -1,0 +1,1 @@
+All $budget forward passes are used. Make your final choice now: the tensors in /work/edited when you reply are submitted (you may still use the python tool, for example to restore a saved copy of your best edit). Then reply without a tool call, saying what you changed, the evidence for it and why you expect it to help, and report its measured paired gain with its standard error.
