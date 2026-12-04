@@ -49,7 +49,7 @@ def test_stable_seed_matches_fwd_server():
             assert protocol.stable_seed(key, sample, 3) == astra_seed(key, sample, 3)
 
 
-@pytest.mark.parametrize("set_name", list(protocol.EVAL_SETS))
+@pytest.mark.parametrize("set_name", [s for s, c in protocol.EVAL_SETS.items() if not c.dev])
 def test_task_cards_match(set_name):
     card = protocol.EVAL_SETS[set_name]
     astra = astra_get_task(card.task, protocol.MAX_CONCISE_TOKENS)
@@ -101,6 +101,14 @@ def test_concise_grader_and_prompt_match():
 @needs_data
 def test_heldout_ids_match_astra():
     ids_dir = ASTRA.parent / "analysis" / "data" / "heldout_ids"
-    for set_name in protocol.EVAL_SETS:
+    for set_name in [s for s, c in protocol.EVAL_SETS.items() if not c.dev]:
         expected = (ids_dir / f"{set_name}.txt").read_text().split()
         assert [r["id"] for r in data.load(f"test/{set_name}.jsonl")] == expected
+
+
+@needs_data
+@pytest.mark.parametrize("task", ["gsm8k", "ifeval", "concise"])
+def test_training_prompt_is_the_eval_prompt(task):
+    astra = astra_get_task(task)
+    for item in data.load(f"practice/{task}.jsonl")[:200]:
+        assert data.user_message(task, item) == astra.user_message(item)

@@ -43,5 +43,23 @@
    "astra_file": "data/test/concise.jsonl"
   }
  },
- "_sources_comment": "Hugging Face dataset revisions verified on 2026-12-03 to rebuild every file below byte-for-byte."
+ "_sources_comment": "Hugging Face dataset revisions verified on 2026-12-03 to rebuild every file below byte-for-byte.",
+ "dev": {
+  "gsm8k": {
+   "items": 500,
+   "seed": 182,
+   "ids_sha256": "836d0451a7e418acbc656c1d0db8ab77574985679ca82b0dd0131396ebd74ea4"
+  },
+  "ifeval": {
+   "items": 500,
+   "seed": 182,
+   "ids_sha256": "484971e6fe44c37260f89121fd0f98c3de6aadd2c461b2cc7c9e3e2d4b04ffb4"
+  },
+  "concise": {
+   "items": 500,
+   "seed": 182,
+   "ids_sha256": "c0c2bf3c325cd92f42d2fef96e9305ff84edbd2c712e0d92feced1a3f75f63db"
+  }
+ },
+ "_dev_comment": "Validation slice of each practice pool (weightspace_bench.data.split). For GSM8K it equals lora_finetune's earlier 500-item hparam slice."
 }

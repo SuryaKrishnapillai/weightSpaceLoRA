@@ -22,13 +22,13 @@ def test_verify_rejects_a_changed_file(tmp_path):
 
 @needs_data
 def test_sft_pairs_use_the_eval_prompt():
-    gsm = data.sft_pairs("gsm8k")
-    assert len(gsm) == 7469
+    gsm = data.sft_pairs("gsm8k", "all")
+    assert len(gsm) == 7469 and len(data.sft_pairs("gsm8k")) == 6969
     first = gsm[0]
     assert first["prompt"].endswith("put your final answer within \\boxed{}.")
     assert first["completion"].endswith("\\boxed{72}") and "<<" not in first["completion"]
-    assert len(data.sft_pairs("ifeval")) == 31636
-    assert len(data.sft_pairs("concise")) == 8000
+    assert len(data.sft_pairs("ifeval", "all")) == 31636
+    assert len(data.sft_pairs("concise", "all")) == 8000
 
 
 def test_parse_specs(tmp_path):
@@ -60,3 +60,28 @@ def test_check_local_rejects_wrong_kind(tmp_path):
         checkpoints.check_local(checkpoints.parse(f"peft:{tmp_path}"))
     with pytest.raises(FileNotFoundError):
         checkpoints.check_local(checkpoints.parse(f"full:{tmp_path}"))
+
+
+@needs_data
+@pytest.mark.parametrize("task", data.TASKS)
+def test_train_and_dev_are_disjoint_and_cover_practice(task):
+    train, dev, everything = data.split(task, "train"), data.split(task, "dev"), data.split(task, "all")
+    train_ids, dev_ids = {r["id"] for r in train}, {r["id"] for r in dev}
+    assert len(dev) == data.DEV[task][0] and not train_ids & dev_ids
+    assert train_ids | dev_ids == {r["id"] for r in everything}
+    assert [p["id"] for p in data.sft_pairs(task, "dev")] == [r["id"] for r in dev]
+
+
+@needs_data
+def test_dev_split_rejects_a_changed_definition(monkeypatch):
+    monkeypatch.setitem(data.DEV, "gsm8k", (500, 0))
+    with pytest.raises(ValueError, match="dev split changed"):
+        data.split("gsm8k", "dev")
+
+
+def test_dev_eval_sets_use_the_task_cards():
+    from weightspace_bench.protocol import EVAL_SETS
+
+    for task in data.TASKS:
+        card, dev = EVAL_SETS[task], EVAL_SETS[f"{task}_dev"]
+        assert dev.dev and (dev.task, dev.samples, dev.max_tokens) == (card.task, card.samples, card.max_tokens)

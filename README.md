@@ -9,7 +9,11 @@ Three ways to change a small model's weights for a task, scored on the same data
 | `mezo/` | Zero-order (MeZO) fine-tuning on Modal | `kavish/mezo-qwen06b` |
 | `shared/` | Frozen datasets and the one evaluator every technique is scored with | — |
 
-Each technique keeps its own code, environment and README. To compare techniques, score their checkpoints with
-`shared/` (see `shared/README.md`). Its protocol is the Astra protocol, so the published Astra results need no
-re-run. Numbers each folder produced with its own evaluator aren't directly comparable. `shared/README.md`
-lists which ones.
+`shared/` is the single source of data and scores:
+- **Data:** LoRA and MeZO train only on its hash-checked practice pools (the `train` split) and track validation on
+  its `dev` split.
+- **Scores:** every checkpoint is scored with its evaluator. That evaluator uses the Astra protocol and reproduces
+  Astra's baseline exactly, so the published Astra results need no re-run.
+- **Rule of thumb:** train on `train`, tune on `dev`, report on the held-out test sets once.
+
+Each technique keeps its own training code, environment and README. Start with `shared/README.md`.

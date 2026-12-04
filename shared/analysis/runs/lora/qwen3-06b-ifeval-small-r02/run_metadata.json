@@ -1,0 +1,38 @@
+{
+  "run_id": "qwen3-06b-ifeval-small-r02",
+  "model": "Qwen/Qwen3-0.6B",
+  "task": "ifeval",
+  "train_split": "train",
+  "practice_sha256": "6f39721f742d1d0306950cc7b2891a06afd95fc9601f524d091030b37817a817",
+  "dev_split": {
+    "items": 500,
+    "seed": 182,
+    "ids_sha256": "484971e6fe44c37260f89121fd0f98c3de6aadd2c461b2cc7c9e3e2d4b04ffb4"
+  },
+  "train_examples_before_limit": 31136,
+  "train_examples": 31136,
+  "optimizer": "adamw_torch",
+  "finetuning_mode": "lora",
+  "package_versions": {
+    "torch": "2.15.0",
+    "transformers": "5.25.1",
+    "trl": "0.29.1",
+    "peft": "0.22.0",
+    "datasets": "3.6.0",
+    "accelerate": "1.16.0"
+  },
+  "cost_scope": "training function time with in-function validation evaluation time excluded",
+  "lora_diagnostics": null,
+  "parameter_diagnostics": null,
+  "completion_label_mask_diagnostics": null,
+  "initial_validation_metrics_before_training": {
+    "eval_loss": 1.4365077018737793,
+    "eval_model_preparation_time": 0.0231,
+    "eval_runtime": 9.9381,
+    "eval_samples_per_second": 50.311,
+    "eval_steps_per_second": 3.22,
+    "global_step": 0,
+    "training_updates_applied": 0
+  },
+  "training_eval_examples": 500
+}

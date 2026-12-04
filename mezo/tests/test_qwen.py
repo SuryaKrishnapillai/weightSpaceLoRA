@@ -12,7 +12,9 @@ import torch
 import torch.nn.functional as F
 
 from mezo.cost import WORKER
-from mezo.data import Completion, split_messages, unseen_prompts
+from mezo.config import RunConfig
+from mezo.data import Completion, prepare_completions, unseen_prompts
+from mezo.shared_data import data as shared
 from mezo.training import Trainer, completion_batch, completion_loss
 
 
@@ -48,12 +50,40 @@ def test_variable_length_completions_only_score_shifted_answer_tokens():
     torch.testing.assert_close(loss, F.cross_entropy(selected, torch.tensor([3, 4, 6])))
 
 
-def test_messages_split_preserves_prompt_and_final_answer():
-    prompt = [{"role": "user", "content": "Answer in five words."}]
-    conversation = [*prompt, {"role": "assistant", "content": "Here are exactly five words."}]
-    assert split_messages(conversation) == (prompt, "Here are exactly five words.")
-    with pytest.raises(ValueError, match="end with a user and assistant"):
-        split_messages([*prompt, *prompt])
+needs_data = pytest.mark.skipif(bool(shared.verify()), reason="build shared data first (see shared/README.md)")
+
+
+class CharTokenizer:
+    """A stand-in tokenizer: one id per character, the chat template as plain text."""
+    eos_token_id = 0
+
+    def apply_chat_template(self, messages, *, tokenize, add_generation_prompt, enable_thinking):
+        assert not tokenize and add_generation_prompt and enable_thinking is False
+        return f"<user>{messages[0]['content']}<assistant>"
+
+    def encode(self, text, add_special_tokens):
+        return [ord(ch) for ch in text]
+
+
+@needs_data
+def test_training_rows_are_the_shared_train_split_in_eval_format():
+    config = RunConfig.load(Path(__file__).resolve().parents[1] / "configs" / "gsm8k_full.json")
+    rows, manifest = prepare_completions(config.data, "train", CharTokenizer(), seed=0, max_length=10**6)
+    assert len(rows) == len(shared.split("gsm8k", "train")) == 6969
+    assert not set(manifest["kept_ids"]) & {item["id"] for item in shared.split("gsm8k", "dev")}
+    text = "".join(map(chr, rows[0].input_ids))
+    assert "put your final answer within \\boxed{}." in text and text.endswith("\\boxed{72}\x00")
+    dev, _ = prepare_completions(config.data, "dev", CharTokenizer(), seed=0, max_length=10**6)
+    assert len(dev) == 500
+
+
+def test_config_accepts_only_shared_tasks_and_the_protocol_model():
+    config = json.loads((Path(__file__).resolve().parents[1] / "configs" / "gsm8k.json").read_text())
+    RunConfig.from_dict(config)
+    with pytest.raises(ValueError, match="data.task"):
+        RunConfig.from_dict({**config, "data": {"task": "openai/gsm8k"}})
+    with pytest.raises(ValueError, match="shared protocol"):
+        RunConfig.from_dict({**config, "model": {**config["model"], "repo": "Qwen/Qwen3-1.7B"}})
 
 
 def test_epoch_minibatches_cover_every_row_including_remainder():
@@ -67,7 +97,6 @@ def test_epoch_minibatches_cover_every_row_including_remainder():
 
 
 def test_holdout_scores_completion_tokens_and_splits_out_repeated_prompts():
-    pytest.importorskip("lm_eval")
     from mezo.evals import evaluate_completions
 
     class Model:
@@ -94,7 +123,6 @@ def test_holdout_scores_completion_tokens_and_splits_out_repeated_prompts():
 
 def test_full_parameter_run_saves_reloadable_weights(monkeypatch, tmp_path):
     transformers = pytest.importorskip("transformers")
-    pytest.importorskip("lm_eval")
     from mezo import runner
 
     source = Path(__file__).resolve().parents[1] / "configs" / "ifeval_full.json"
@@ -110,8 +138,8 @@ def test_full_parameter_run_saves_reloadable_weights(monkeypatch, tmp_path):
     train = Completion([1, 2, 9, 17, 31], 3)
     holdout = Completion([1, 4, 20, 31], 2)
     monkeypatch.setattr(runner, "load_model", lambda *_: (model, SimpleNamespace(pad_token_id=0)))
-    monkeypatch.setattr(runner, "prepare_completions", lambda data, *_, **__: (
-        [train if data.split == "train" else holdout], {"kept_rows": [0]},
+    monkeypatch.setattr(runner, "prepare_completions", lambda data, split, *_, **__: (
+        [train if split == "train" else holdout], {"kept_ids": ["row"]},
     ))
     out = tmp_path / "run"
     old_precision = torch.get_float32_matmul_precision()
@@ -131,14 +159,3 @@ def test_full_parameter_run_saves_reloadable_weights(monkeypatch, tmp_path):
     restored = transformers.AutoModelForCausalLM.from_pretrained(out / points[1]["directory"] / "model")
     torch.testing.assert_close(restored.get_input_embeddings().weight, model.get_input_embeddings().weight)
 
-
-def test_constraint_arguments_reject_random_letter_fallback():
-    pytest.importorskip("lm_eval")
-    from mezo.smol_constraints import has_fixed_arguments
-
-    instruction = ["keywords:letter_frequency"]
-    arguments = {"let_frequency": 5, "let_relation": "at least"}
-    state = random.getstate()
-    assert not has_fixed_arguments(instruction, [{**arguments, "letter": "[letter]"}])
-    assert has_fixed_arguments(instruction, [{**arguments, "letter": "e"}])
-    assert random.getstate() == state

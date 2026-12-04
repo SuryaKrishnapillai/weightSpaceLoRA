@@ -1,0 +1,9 @@
+{
+  "eval_loss": 1.4365077018737793,
+  "eval_model_preparation_time": 0.0231,
+  "eval_runtime": 9.9381,
+  "eval_samples_per_second": 50.311,
+  "eval_steps_per_second": 3.22,
+  "global_step": 0,
+  "training_updates_applied": 0
+}

@@ -29,11 +29,26 @@ Output goes to `data/local/`, which is gitignored.
 | `test/smoltalk.jsonl` | 1,766 | SmolTalk smol-constraints test (2nd instruction-following held-out set) |
 | `test/concise.jsonl` | 1,000 | TriviaQA validation sample |
 
-- **Train and tune only on `practice/`.** That's all the Astra agents ever saw. For hyperparameter search, carve a dev
-  slice out of a practice file by id. Never tune on `test/`.
-- **`data.sft_pairs(task)`** returns practice items as `{id, prompt, completion}` in the evaluator's exact prompt
-  format. Apply the chat template with `enable_thinking=False`. GSM8K completions end in `\boxed{answer}`.
-- **`data.load("test/gsm8k.jsonl")`** returns rows only if the file's hash matches.
+### Train / dev split (validation)
+
+Each practice pool has one fixed validation slice, `dev`: 500 items per task, seed 182, with its ids fingerprinted in
+`data/manifest.json`. **Train on `train`, tune on `dev`, report on `test/`.**
+
+| Task | train | dev |
+|---|---:|---:|
+| gsm8k | 6,969 | 500. Identical to lora_finetune's earlier GSM8K hparam slice |
+| ifeval | 31,136 | 500 |
+| concise | 7,500 | 500 |
+
+- **`data.split(task, "train" | "dev" | "all")`** returns the verified items of one split.
+- **`data.sft_pairs(task, which)` and `data.chat_pairs(task, which)`** return them as prompt/answer pairs in the
+  evaluator's exact prompt format. Apply the chat template with `enable_thinking=False`. GSM8K answers end in
+  `\boxed{answer}`.
+- **Training:** `lora_finetune/` and `mezo/` train only on `train`, and track validation loss on `dev`. Both bake the
+  verified practice files into their Modal images, and they refuse to deploy if the files are missing or modified.
+- **Tuning by accuracy:** use the evaluator's `gsm8k_dev`, `ifeval_dev` and `concise_dev` sets, which apply the
+  same grading as the held-out sets.
+- **Astra:** its agents saw the whole practice pool, dev included. None of it touched `test/`.
 
 ## Protocol (`weightspace_bench/protocol.py`, version `astra-v1`)
 
@@ -58,6 +73,9 @@ Output goes to `data/local/`, which is gitignored.
 | `full:<location>` | full-parameter checkpoints, e.g. MeZO `full:kavish-mezo-results/<run>/step-…/model` |
 | `astra:<location>` | an Astra `edited.safetensors`. Its tensors are swapped into the running vLLM engine, as Astra's forward server did |
 
+`--sets` defaults to the held-out sets (`gsm8k,ifeval,smoltalk,concise`). Use `gsm8k_dev,ifeval_dev,concise_dev` for
+tuning and checkpoint selection. Run `--checkpoint base --sets gsm8k_dev,…` once to get paired deltas on dev too.
+
 `<location>` is `<volume>/<path>` on `weightspace-lora-artifacts` or `kavish-mezo-results`, or a local path. Local
 paths are uploaded to the `weightspace-bench-results` volume first. Other options: `--sets gsm8k,ifeval,smoltalk,concise`,
 `--out <name>`, and `--limit N` (first N items, for smoke tests only; never cached as base).
@@ -71,14 +89,15 @@ protocol and the data hash. Per-sample records are in `<set>.jsonl.gz`, and both
 Astra's recorded baseline (`astra_weight_edits/analysis/data/per_item/*_astra.csv`). Astra's baselines are GSM8K
 62.81%, IFEval 56.84%, SmolTalk 71.98% and concise 3.6%. The script fails if any set differs by more than 2 SE.
 
-## What is (deliberately) not comparable
+## Older results
 
-- **Older MeZO numbers:** MeZO's lm-eval numbers (greedy `gsm8k_cot_zeroshot`, greedy IFEval at 1,280 tokens) use a
-  different protocol. Re-score its checkpoints here; there's no need to retrain.
-- **`mezo/configs/ifeval.json`:** it trains on SmolTalk train + test, and SmolTalk test is held-out set
-  `test/smoltalk.jsonl`. Report those runs on `ifeval` only.
-- **Older LoRA TriviaQA and IFEval numbers:** `lora_finetune`'s TriviaQA (lm-eval alias exact match) and IFEval
-  (greedy, 1,024 tokens) numbers differ from the numbers here. Its GSM8K evaluator (`gsm8k_eval.py`) already
-  followed this protocol.
-- **Astra's own deltas:** Astra's published changes were measured inside its own engine and remain the record.
-  Re-scoring an Astra edit here is a consistency check, not a replacement.
+This folder is now the only data and scoring path. The per-folder evaluators (LoRA's `evaluate.py` and
+`gsm8k_eval.py`, MeZO's lm-eval suite and its GSM8K and Smol-Constraints apps) have been removed. Results produced
+before that aren't comparable with numbers from here, except where noted:
+
+- **MeZO:** its lm-eval numbers (greedy `gsm8k_cot_zeroshot`, greedy IFEval at 1,280 tokens) used a different
+  protocol. Its old `configs/ifeval.json` also trained on SmolTalk test, which is `test/smoltalk.jsonl` here.
+- **LoRA:** its IFEval numbers (greedy, 1,024 tokens) and TriviaQA numbers (lm-eval alias exact match) differ from
+  the numbers here. Its GSM8K evaluator already followed this protocol.
+- **Astra:** its published changes were measured inside its own engine and remain the record. Re-scoring an Astra
+  edit here is a consistency check, not a replacement.

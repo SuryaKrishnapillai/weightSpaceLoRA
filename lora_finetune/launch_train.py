@@ -10,7 +10,7 @@ import yaml
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="configs/train/smoltalk_ifeval.yaml")
+    parser.add_argument("--config", default="configs/train/ifeval.yaml")
     parser.add_argument("--run-id", default="")
     parser.add_argument("--max-steps", type=int, default=-1)
     wandb_group = parser.add_mutually_exclusive_group()
@@ -20,6 +20,8 @@ def main():
                              help="Disable W&B logging for this run.")
     parser.set_defaults(wandb=True)
     parser.add_argument("--resume-from-checkpoint", default="")
+    parser.add_argument("--timeout-seconds", type=int, default=24 * 60 * 60,
+                        help="Hard cap on the training call; Modal kills it after this long")
     args = parser.parse_args()
 
     config = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
@@ -33,7 +35,8 @@ def main():
         f"{config['experiment_name']}-{config['experiment_version']}-"
         f"{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}"
     )
-    training_function = modal.Function.from_name("weightspace-lora-train", "train")
+    training_function = modal.Function.from_name("weightspace-lora-train", "train").with_options(
+        timeout=args.timeout_seconds)
     call = training_function.spawn(config, run_id, args.resume_from_checkpoint)
     print(f"Run ID: {run_id}")
     print(f"Modal call ID: {call.object_id}")

@@ -1,189 +1,100 @@
 # Qwen3-0.6B MeZO
 
-This pipeline measures a single MeZO fine-tuning run against its own untuned
-baseline. The example uses GSM8K train for supervision and the official GSM8K
-test split for evaluation. Both use the same pinned dataset revision. The
-benchmark suite, training data, and LoRA settings are selected in JSON.
+Zero-order (MeZO) fine-tuning of Qwen3-0.6B on Modal, with LoRA or full parameters.
 
-The IFEval pilot in `configs/ifeval.json` trains for one shuffled pass over
-all 36,236 Smol-Constraints examples from SmolTalk's published train and test
-splits, or until its $10 estimated worker budget is reached. SmolTalk's
-authors report filtering 10-gram overlaps with IFEval. The run uses the
-full 541-prompt IFEval benchmark for evaluation, with its four code-graded
-metrics and a 1,280-token generation limit.
-[SmolLM2 paper](https://openreview.net/pdf?id=3JiCl2A14H)
-[IFEval harness task](https://github.com/EleutherAI/lm-evaluation-harness/blob/v0.4.13/lm_eval/tasks/ifeval/ifeval.yaml)
+**Data and scoring live in [`../shared`](../shared/README.md).** This folder only trains:
+- **Data:** a run trains on the `train` split of a shared practice pool (`gsm8k`, `ifeval` or `concise`). Prompts and
+  targets use the same format the evaluator scores, e.g. GSM8K answers end in `\boxed{n}`.
+- **Validation:** each run tracks reference-answer loss on that pool's `dev` split, which is never trained on.
+- **Scoring:** the saved checkpoints are scored with the shared evaluator, the same protocol as every other
+  technique.
+- **No other path:** nothing here downloads datasets or computes benchmark scores.
 
-`configs/ifeval_holdout.json` runs one shuffled epoch on the 34,424 published
-Smol-Constraints train rows. It records full IFEval and reference-answer
-negative log likelihood and perplexity on all 1,812 published test rows.
-It also reports the test metrics for prompts whose formatted tokens never
-occur in training. Every metric is evaluated at baseline, at each $1 of
-adaptation compute, and at the end of the epoch.
+## Configs
 
-## Full-parameter Smol-Constraints run
+| Config | Task | Parameters | Budget |
+|---|---|---|---|
+| `configs/gsm8k_smoke.json` | gsm8k (16 rows, 4 dev rows, 2 steps) | LoRA r8 | $0.30 |
+| `configs/gsm8k.json` | gsm8k | LoRA r8 on q/v | $12 |
+| `configs/gsm8k_full.json` | gsm8k | full, lr 1e-6, eps 1e-3, batch 16 | $5 |
+| `configs/ifeval.json` | ifeval (SmolTalk smol-constraints) | LoRA r8 on q/v, 1 epoch | $10 |
+| `configs/ifeval_full.json` | ifeval | full, lr 1e-6, eps 1e-3, batch 16, 1 epoch | $6 |
 
-`configs/ifeval_full.json` updates all Qwen parameters for one epoch using
-the same pinned training split. It uses batch size 16, a constant learning
-rate of `1e-6`, and a perturbation radius of `1e-3` from the MeZO paper's
-full-parameter OPT grid. The A100 worker stores and perturbs weights in
-float32 and permits faster float32 matrix multiplication with PyTorch's
-`high` precision setting. The run saves full model weights and measures
-held-out loss every $0.25 of adaptation compute and at the end of the epoch.
-The generation evaluator loads these weights and runs the Smol-Constraints
-checks and full IFEval at each saved point on A10-family GPUs.
+The full-parameter settings follow the MeZO paper's full-parameter OPT grid.
 [MeZO paper, Table 16](https://papers.nips.cc/paper_files/paper/2023/file/a627810151be4d13f907ac898ff7e948-Paper-Conference.pdf#page=27)
 
-```sh
-python qwen_mezo_app.py configs/ifeval_full.json --gpu A100-40GB --launch --detach
-```
-
-## Full-parameter GSM8K run
-
-`configs/gsm8k_full.json` uses the same Qwen revision, full-parameter MeZO
-settings, and seed as the full Smol-Constraints run. It shuffles the 7,473
-official GSM8K training rows each epoch and stops at the $5 worker budget.
-It saves weights after each $1 spent on updates and again at the final step.
-
-```sh
-python qwen_mezo_app.py configs/gsm8k_full.json --gpu B200 --launch --detach
-python gsm8k_eval_app.py RUN_ID TRAINING_CALL_ID
-```
-
-Use the IDs printed by the first command. The second watches for published
-checkpoints and launches separately metered vLLM evaluation on all 1,319
-official test examples. It uses the harness's zero-shot chain-of-thought
-task with greedy decoding, thinking mode disabled, and a 512-token limit.
-The CSV includes both exact-match filters, the test completion loss, and
-the estimated cost of each evaluation. The per-example rollouts are saved
-alongside the CSV.
-
-## Smol-Constraints generation accuracy
-
-The post-run evaluator uses the saved baseline and LoRA checkpoints. It
-matches each test prompt and reference answer to the published filtered
-Argilla annotations, checks that the references pass, and grades generated
-answers with the IFEval rules. Rows with incomplete grading arguments are
-recorded in `coverage.json` and excluded from every checkpoint. The worker
-writes graded responses and strict prompt and instruction accuracy for the
-scored split and the unseen-prompt subset. vLLM generates responses in
-bfloat16 with greedy decoding, the original chat template, and the original
-token limit.
-
-```sh
-pip install -e '.[compute]'
-curl -fL 'https://huggingface.co/datasets/argilla/ifeval-like-data/resolve/56505d1771e36fa5aa07aa9a1b39008fe60a8487/filtered/train-00000-of-00001.parquet' -o argilla-filtered.parquet
-python smol_constraints_app.py results/RUN_ID argilla-filtered.parquet
-python smol_constraints_app.py results/RUN_ID argilla-filtered.parquet --launch
-```
-
-The launcher prints the results volume path. It budgets up to $4.00 of Modal
-worker compute for the evaluation and uses the original run's adaptation
-costs for the curve. For a full-parameter run, the local launcher needs
-`run.json`, `points.json`, and `holdout_data.json`. The workers read the
-saved model weights directly from the Modal volume.
-
-To evaluate train and test splits on existing full-weight checkpoints, use a
-shared output ID for both commands. Loss scores every saved reference answer
-with the training objective. Accuracy generates greedy answers and scores
-rows with usable upstream annotations. Identical prompts share a generated
-answer and each row is graded against its own annotation.
-
-```sh
-python smol_constraints_split_app.py results/RUN_ID split-eval --loss
-python smol_constraints_split_app.py results/RUN_ID split-eval --accuracy --upstream argilla-filtered.parquet
-```
+- **`data`:** `task` names a shared practice pool. Optional `limit` trains on a seeded subset, and
+  `fail_on_overlength` errors instead of skipping rows longer than `training.max_length`.
+- **Validation:** `dev_loss: true` (the default) records loss on the dev split at every checkpoint. `dev_limit` uses
+  only the first N dev rows, for smoke tests.
+- **Model:** `model` must be the shared protocol's Qwen3-0.6B revision.
+- **Training:** `training.epochs` passes over shuffled minibatches; `training.max_steps` adds a step limit.
 
 ## Preview and launch
 
-Install the local CLI with Python 3.12 and preview the run:
-
 ```sh
+(cd ../shared && uv sync && uv run python -m weightspace_bench.data build)   # once; hash-checked
 pip install -e .
-python qwen_mezo_app.py configs/gsm8k_smoke.json
-python qwen_mezo_app.py configs/gsm8k.json
-python qwen_mezo_app.py configs/ifeval.json
-python qwen_mezo_app.py configs/ifeval_holdout.json
+python qwen_mezo_app.py configs/gsm8k_smoke.json                # validate and print the cost plan
+python qwen_mezo_app.py configs/gsm8k_smoke.json --launch --detach
+python qwen_mezo_app.py configs/gsm8k_full.json --gpu B200 --launch --detach
 ```
 
-The preview validates the configuration and prints the resource and cost plan.
-To launch a paid run, configure Modal with `modal setup`, check the workspace's
-available budget, then pass `--launch`:
+The image build refuses to start if the shared data is missing or modified. The launcher prints the run ID and a
+`modal volume get` command for the results.
+
+## Scoring checkpoints
+
+Each run saves a checkpoint at every `eval_every_usd` of adaptation compute and at the end:
+`<run>/step-NNNNNNN/adapter` (LoRA) or `<run>/step-NNNNNNN/model` (full). Score them with the shared evaluator:
 
 ```sh
-python qwen_mezo_app.py configs/gsm8k_smoke.json --launch --detach
+cd ../shared
+# tuning / checkpoint selection: the dev split
+uv run modal run -m weightspace_bench.evaluate --sets gsm8k_dev --checkpoint full:kavish-mezo-results/<run>/step-0001234/model
+# final numbers: held-out sets, paired against the base model
+uv run modal run -m weightspace_bench.evaluate --checkpoint full:kavish-mezo-results/<run>/step-0001234/model
 ```
 
-The smoke config allows about $0.30 in scheduled worker compute, uses four
-evaluation rows, and ends after two updates. The pilot config uses a $12
-worker budget and $1 adaptation-compute intervals. Set an integer
-`training.max_steps` to add a step limit. A baseline-only config keeps
-`model`, `eval`, `seed`, and `budget_usd` and omits the training fields.
-The launcher prints the Modal app and call IDs and a `modal volume get`
-command for the results.
-
-## Training and benchmark configuration
-
-- Training uses two forward passes per step with the existing seed-replayed
-  MeZO optimizer. PEFT initializes the LoRA adapter and freezes the base
-  parameters. Both use float32. The objective averages next-token NLL over
-  the completion and EOS tokens. The example trains on GSM8K rationales and
-  formats targets to match the harness's zero-shot chain-of-thought task.
-- Set `data.format` to `prompt_completion` to use a supervised Hugging Face
-  dataset with configurable `prompt_field` and `completion_field`. Pick a
-  training split and check its overlap with the evaluation examples. The
-  training manifest records selected rows, overlength exclusions, and a hash
-  of the examples used.
-- Set `data.format` to `messages` for chat data. The last assistant turn is
-  scored as the completion. Set `training.epochs` to iterate through shuffled
-  minibatches without replacement within each pass.
-- Set `eval.tasks` to lm-eval task or group names. For example, `ifeval` can
-  measure instruction following and `mmlu` can measure knowledge retention.
-  Pick evaluation splits and scoring with the team before running a comparison.
-  `eval.dataset_revisions` can pin the dataset for an individual YAML task.
-  `eval.limit` uses a consistent prefix per task for smoke tests.
-- Every point uses the same chat template, few-shot seed, and greedy decoding
-  settings. The example turns Qwen's thinking mode off and records both harness
-  GSM8K exact-match filters. Checkpoints are evaluated in chronological order
-  and example, prompt, and target hashes must match the baseline.
+For LoRA runs, use `peft:kavish-mezo-results/<run>/step-…/adapter`.
 
 ## Cost curve and run outputs
 
-`curve.csv` has one row per checkpoint, benchmark, and metric, with scores
-and deltas from baseline in the metric's original units. Use
-`adaptation_usd` for the measured time spent on MeZO updates, priced at the
-worker's GPU, CPU, and memory rates. Step zero has zero adaptation cost.
-`worker_usd_before_eval` and `worker_usd_after_eval` include setup and
-evaluation already performed. The run estimates all in-function time against the
-worker budget and uses a Modal timeout that also makes an allowance for
-startup and scale-down. It reserves time for a final evaluation based on how
-long the preceding evaluation took.
+- **`curve.csv`:** one row per checkpoint and metric, with the dev loss and its change from step 0.
+- **Costs:** `adaptation_usd` is the measured time spent on MeZO updates, priced at the worker's GPU, CPU and memory
+  rates (step 0 costs nothing). `worker_usd_before_eval` and `worker_usd_after_eval` add setup and evaluation time.
+- **Budget:** the run checks all in-function time against the worker budget. Its Modal timeout allows for startup and
+  scale-down, and it reserves time for a final evaluation based on how long the previous one took.
 
-The estimates use Modal Function list rates. The Modal bill can also reflect
-image builds, storage, network, and credits. Use the app ID and the
-`mezo-run` billing tag to reconcile with Modal's usage data. A budget is
-per invocation, so repeated launches use additional workspace budget.
+The estimates use Modal Function list rates. The Modal bill can also include image builds, storage, network and
+credits. Use the app ID and the `mezo-run` billing tag to reconcile with Modal's usage data. Each launch has its own
+budget, so repeated launches spend more of the workspace budget.
 [Modal pricing](https://modal.com/pricing)
 
 ```sh
 modal billing report --for "this month" --tag-names mezo-run --show-resources
 ```
 
-`run.json` contains the configuration and cost plan. `status.json` shows
-the number of updates and the last fully evaluated step. `training.jsonl`
-stores the two perturbed losses per update. Each completed evaluation stores
-the metrics and samples, and each tuned point also saves a PEFT adapter.
-Completed points are committed to the results volume as they finish.
+**Per-run files:**
+- `run.json`: the configuration and cost plan.
+- `status.json`: the number of updates and the last evaluated step.
+- `training.jsonl`: the two perturbed losses of every update.
+- `training_data.json` and `dev_data.json`: which shared rows were used, with hashes.
+- `step-*/eval.json`: the dev loss at each checkpoint.
 
-The code is under `mezo/`. `data.py` handles supervision,
-`inference.py` loads the Transformers model and PEFT adapter,
-`training.py` builds the loss and calls MeZO, and `evals.py` wraps lm-eval.
-`runner.py` coordinates the run, with cost and output handling in
-`cost.py` and `artifacts.py`.
+**Code:** it's under `mezo/`.
+- `data.py` tokenizes the shared splits (`shared_data.py` links to `../shared`).
+- `inference.py` loads the model and PEFT adapter.
+- `training.py` builds the loss and calls the optimizer in `optimizer.py`.
+- `evals.py` computes the dev loss.
+- `runner.py` coordinates the run; `cost.py` and `artifacts.py` handle cost and outputs.
+
+Results from before the shared data and evaluator (lm-eval greedy GSM8K and IFEval, and training on SmolTalk
+train + test) aren't comparable with shared-evaluator numbers.
 
 ## Tests
 
 ```sh
-pip install -e '.[test]'
+pip install -e '.[compute,test]'
 python -m pytest -q
 ```

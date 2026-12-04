@@ -61,14 +61,14 @@ def compare(run_dir: Path, set_name: str, model: str) -> dict | None:
 
 
 def main() -> None:
-    from .protocol import EVAL_SETS, PROTOCOL_VERSION
+    from .protocol import PROTOCOL_VERSION
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run_dir", nargs="?", type=Path, default=ROOT / "results" / f"base-{PROTOCOL_VERSION}")
     ap.add_argument("--model", default="original", choices=["original", "edited"])
     args = ap.parse_args()
     failed = False
-    for set_name in EVAL_SETS:
+    for set_name in CSV_FOR_SET:
         result = compare(args.run_dir, set_name, args.model)
         if result is None:
             continue

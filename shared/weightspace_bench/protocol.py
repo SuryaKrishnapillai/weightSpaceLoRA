@@ -23,10 +23,11 @@ ENGINE = {"dtype": "bfloat16", "max_model_len": 16384, "seed": 0, "enable_prefix
 @dataclass(frozen=True)
 class EvalSet:
     """One held-out set: which file, which grader, and how many samples of how many tokens."""
-    name: str  # also the file name: data/test/<name>.jsonl
+    name: str  # held-out sets: the file data/test/<name>.jsonl; dev sets: <task>_dev
     task: str  # grader in weightspace_bench.tasks
     samples: int
     max_tokens: int
+    dev: bool = False  # True: the validation slice of the task's practice pool (data.split(task, "dev"))
 
 
 # Task.test_samples / Task.max_tokens of gsm8k_task, ifeval_task, concise_task. "smoltalk" is the second IFEval-style
@@ -37,6 +38,10 @@ EVAL_SETS = {
     "smoltalk": EvalSet("smoltalk", "ifeval", samples=8, max_tokens=2048),
     "concise": EvalSet("concise", "concise", samples=1, max_tokens=1024),
 }
+# Validation sets for hyperparameter tuning and checkpoint selection: same cards, scored on the dev slice of each
+# practice pool, which no technique trains on. Report final numbers on the held-out sets above, once per config.
+EVAL_SETS |= {f"{t}_dev": EvalSet(f"{t}_dev", t, EVAL_SETS[t].samples, EVAL_SETS[t].max_tokens, dev=True)
+              for t in ("gsm8k", "ifeval", "concise")}
 
 MAX_CONCISE_TOKENS = 32
 

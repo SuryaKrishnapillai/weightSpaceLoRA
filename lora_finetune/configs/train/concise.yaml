@@ -1,19 +1,9 @@
 model: Qwen/Qwen3-0.6B
+model_revision: c1899de289a04d12100db370d81485cdf75e47ca
+# Training data: the "train" split of shared/'s concise practice pool; validation loss: its "dev" split.
+task: concise
 experiment_name: qwen3-06b-triviaqa-rc-nocontext
 experiment_version: v1
-model_revision: c1899de289a04d12100db370d81485cdf75e47ca
-dataset: mandarjoshi/trivia_qa
-dataset_config: rc.nocontext
-dataset_format: triviaqa
-dataset_load_format: parquet
-dataset_split: train
-dataset_revision: bd67746ffd85804fdc6b2ec5b00222ea26f8117e
-dataset_train_limit: 8000
-dataset_train_seed: 0
-dataset_train_candidate_limit: 9000
-dataset_eval_split: validation
-dataset_eval_limit: 1000
-dataset_eval_sample_seed: 1
 
 gpu: H100!
 cpu: 4
@@ -32,6 +22,9 @@ lr_scheduler_type: cosine
 assistant_only_loss: false
 completion_only_loss: true
 seed: 182
+
+diagnostic_eval_validation: true
+diagnostic_eval_steps: 100
 lora_r: 64
 lora_alpha: 32
 lora_dropout: 0.0

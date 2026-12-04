@@ -197,18 +197,67 @@ def load(rel: str, data_dir: Path = DEFAULT_DIR) -> list[dict]:
 
 
 def user_message(task: str, item: dict) -> str:
-    """The user turn the evaluator sends for an item (Task.user_message of the Astra task cards)."""
-    from .tasks import get_task
+    """The user turn the evaluator sends for an item: Task.user_message of the Astra task cards, written out here so
+    training code needn't import the graders (tests/test_parity.py checks they agree)."""
+    if task == "gsm8k":
+        from .tasks.boxed import PROMPT_SUFFIX
 
-    return get_task(task).user_message(item)
+        return f"{item['problem']}\n{PROMPT_SUFFIX}"
+    if task == "ifeval":
+        return item["prompt"]
+    if task == "concise":
+        return item["question"]
+    raise KeyError(task)
 
 
-def sft_pairs(task: str, data_dir: Path = DEFAULT_DIR) -> list[dict]:
+# --- train / dev split of each practice pool ------------------------------------------------------------------------
+# One fixed validation ("dev") slice per task, for hyperparameter tuning and early stopping. Training uses
+# split="train" (practice minus dev), so dev is never trained on, and nobody needs the held-out test sets for tuning.
+# The slice is the first n positions of random.Random(seed).shuffle over the practice file's order. For GSM8K this
+# reproduces lora_finetune's earlier 500-item hparam slice (dataset.gsm8k_hparam_split_indices, seed 182) exactly.
+# The Astra agents saw the whole practice pool, dev included; that never touched the test sets.
+
+TASKS = ("gsm8k", "ifeval", "concise")
+DEV = {"gsm8k": (500, 182), "ifeval": (500, 182), "concise": (500, 182)}  # task: (items, seed)
+
+
+def dev_positions(n_items: int, task: str) -> list[int]:
+    size, seed = DEV[task]
+    order = list(range(n_items))
+    random.Random(seed).shuffle(order)
+    return order[:size]
+
+
+def ids_sha256(ids: list[str]) -> str:
+    return hashlib.sha256("\n".join(ids).encode()).hexdigest()
+
+
+def split(task: str, which: str, data_dir: Path = DEFAULT_DIR) -> list[dict]:
+    """Practice items of one split: "train" (practice minus dev, in file order), "dev" (in slice order) or "all"."""
+    if which not in ("train", "dev", "all"):
+        raise ValueError(f'split must be "train", "dev" or "all"; got {which!r}')
+    items = load(f"practice/{task}.jsonl", data_dir)
+    if which == "all":
+        return items
+    dev = dev_positions(len(items), task)
+    dev_items = [items[i] for i in dev]
+    want = manifest()["dev"][task]
+    got = ids_sha256([r["id"] for r in dev_items])
+    if (len(dev_items), got) != (want["items"], want["ids_sha256"]):
+        raise ValueError(f"{task} dev split changed: {len(dev_items)} items, ids {got[:12]}… != manifest")
+    if which == "dev":
+        return dev_items
+    dev_set = set(dev)
+    return [r for i, r in enumerate(items) if i not in dev_set]
+
+
+def sft_pairs(task: str, which: str = "train", data_dir: Path = DEFAULT_DIR) -> list[dict]:
     """Practice items as {"id", "prompt", "completion"} chat-turn strings, in the evaluator's prompt format: the
     prompt is the user message (apply the chat template with enable_thinking=False), the completion the reference
-    answer (GSM8K: the reference solution without <<...>> annotations, ending in \\boxed{answer})."""
+    answer (GSM8K: the reference solution without <<...>> annotations, ending in \\boxed{answer}).
+    which: "train" (default; what to train on), "dev" (validation loss / tuning) or "all"."""
     pairs = []
-    for item in load(f"practice/{task}.jsonl", data_dir):
+    for item in split(task, which, data_dir):
         if task == "gsm8k":
             solution = re.sub(r"<<[^>]*>>", "", item["solution"]).strip()
             completion = f"{solution}\n\\boxed{{{item['answer']}}}"
@@ -220,6 +269,13 @@ def sft_pairs(task: str, data_dir: Path = DEFAULT_DIR) -> list[dict]:
             raise KeyError(task)
         pairs.append({"id": item["id"], "prompt": user_message(task, item), "completion": completion})
     return pairs
+
+
+def chat_pairs(task: str, which: str = "train", data_dir: Path = DEFAULT_DIR) -> list[dict]:
+    """sft_pairs as {"id", "messages": [user, assistant]} conversations."""
+    return [{"id": p["id"], "messages": [{"role": "user", "content": p["prompt"]},
+                                         {"role": "assistant", "content": p["completion"]}]}
+            for p in sft_pairs(task, which, data_dir)]
 
 
 def _resolved_revision(source: str, revisions: dict) -> str | None:
