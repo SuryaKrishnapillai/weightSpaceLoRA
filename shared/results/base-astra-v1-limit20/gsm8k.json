@@ -1,0 +1,68 @@
+{
+ "set": "gsm8k",
+ "checkpoint": "base",
+ "protocol": {
+  "version": "astra-v1",
+  "model": "Qwen/Qwen3-0.6B",
+  "model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "enable_thinking": false,
+  "sampling": {
+   "temperature": 0.7,
+   "top_p": 0.8,
+   "top_k": 20,
+   "min_p": 0.0,
+   "presence_penalty": 0.0
+  },
+  "vllm": "0.33.0",
+  "engine": {
+   "dtype": "bfloat16",
+   "max_model_len": 16384,
+   "seed": 0,
+   "enable_prefix_caching": false,
+   "gpu_memory_utilization": 0.55
+  },
+  "eval_sets": {
+   "gsm8k": {
+    "name": "gsm8k",
+    "task": "gsm8k",
+    "samples": 4,
+    "max_tokens": 4096
+   },
+   "ifeval": {
+    "name": "ifeval",
+    "task": "ifeval",
+    "samples": 8,
+    "max_tokens": 2048
+   },
+   "smoltalk": {
+    "name": "smoltalk",
+    "task": "ifeval",
+    "samples": 8,
+    "max_tokens": 2048
+   },
+   "concise": {
+    "name": "concise",
+    "task": "concise",
+    "samples": 1,
+    "max_tokens": 1024
+   }
+  },
+  "max_concise_tokens": 32,
+  "seed": "sha256(f'{item_id}/{sample}')[:8] as int"
+ },
+ "data_sha256": "9bcbd8e4732e5f5b47d1546b85e743c2c8a1f10ff6b1764ae1c711b1e53a2967",
+ "items": 20,
+ "limit": 20,
+ "summary": {
+  "generations": 80,
+  "graded": 80,
+  "mean_tokens": 312.2,
+  "median_tokens": 284.5,
+  "cut_share": 0.0,
+  "accuracy": 0.5,
+  "failures": {
+   "wrong_answer": 40
+  }
+ },
+ "paired_vs_base": null
+}

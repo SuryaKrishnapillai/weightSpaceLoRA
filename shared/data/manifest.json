@@ -1,0 +1,47 @@
+{
+ "_comment": "Expected sha256 and item count of every shared data file, copied from astra_weight_edits/analysis/data/datasets.json (what the weight-space-programming runs used). Do not edit: a file that does not match is not the data Astra was scored on.",
+ "sources": {
+  "gsm8k": "740312add88f781978c0658806c59bc2815b9866",
+  "smoltalk": "5feaf2fd3ffca7c237fc38d1861bc30365d48ffa",
+  "ifeval_like": "56505d1771e36fa5aa07aa9a1b39008fe60a8487",
+  "triviaqa": "0f7faf33a3908546c6fd5b73a660e0f8ff173c2f"
+ },
+ "files": {
+  "practice/gsm8k.jsonl": {
+   "items": 7469,
+   "sha256": "06d0dd560a908c2c2883bfb7d27ab55a87b213ff0d625f5cd734836aeac9a3e5",
+   "astra_file": "sandbox/data/practice/gsm8k/gsm8k_train.jsonl"
+  },
+  "practice/ifeval.jsonl": {
+   "items": 31636,
+   "sha256": "6f39721f742d1d0306950cc7b2891a06afd95fc9601f524d091030b37817a817",
+   "astra_file": "sandbox/data/practice/ifeval/ifeval_train.jsonl"
+  },
+  "practice/concise.jsonl": {
+   "items": 8000,
+   "sha256": "caa3c761dce429980fb43151c1c996214a8cbfbad6a5f92e8adbaa896ede4161",
+   "astra_file": "sandbox/data/practice/concise/trivia_train.jsonl"
+  },
+  "test/gsm8k.jsonl": {
+   "items": 1319,
+   "sha256": "9bcbd8e4732e5f5b47d1546b85e743c2c8a1f10ff6b1764ae1c711b1e53a2967",
+   "astra_file": "data/test/gsm8k.jsonl"
+  },
+  "test/ifeval.jsonl": {
+   "items": 541,
+   "sha256": "3727f3ce2b1e440cb5a7a95e0ddfb6aa911d83f155970daa6da969949efbed3b",
+   "astra_file": "data/test/ifeval.jsonl"
+  },
+  "test/smoltalk.jsonl": {
+   "items": 1766,
+   "sha256": "8e421b293080634f46f1f695274d98d3d6c54bf07a62ece63406a4fb89907157",
+   "astra_file": "data/test/ifeval_smoltalk.jsonl"
+  },
+  "test/concise.jsonl": {
+   "items": 1000,
+   "sha256": "e614d414b1b8d54a2d920bda86c891d94d947c83516217968fd3ceac3525436a",
+   "astra_file": "data/test/concise.jsonl"
+  }
+ },
+ "_sources_comment": "Hugging Face dataset revisions verified on 2026-12-03 to rebuild every file below byte-for-byte."
+}
