@@ -146,7 +146,9 @@ def _gz(records: list[dict]) -> bytes:
 
 
 def _ungz(blob: bytes) -> list[dict]:
-    return [json.loads(line) for line in gzip.decompress(blob).decode().splitlines() if line.strip()]
+    # split on "\n" only: str.splitlines() also splits on U+2028, U+0085, ..., which model text (written raw with
+    # ensure_ascii=False) can contain inside a JSON string
+    return [json.loads(line) for line in gzip.decompress(blob).decode().split("\n") if line.strip()]
 
 
 @app.function(image=image, gpu="H100!", cpu=4, memory=32768, volumes=volumes, timeout=60 * 60)
