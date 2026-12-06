@@ -1,0 +1,126 @@
+[
+  {
+    "step": 0,
+    "training_forward_passes": 0,
+    "training_examples_seen": 0,
+    "trigger_usd": null,
+    "adaptation_usd": 0.0,
+    "worker_usd_before_eval": 0.01895410715253612,
+    "worker_usd_after_eval": 0.03127183386519588,
+    "eval_seconds": 43.415080758,
+    "directory": "step-0000000",
+    "scores": {
+      "ifeval/dev": {
+        "name": "ifeval/dev",
+        "sample_len": 500,
+        "completion_tokens": 67320,
+        "token_nll,none": 1.4214502553317743,
+        "perplexity,none": 4.14312467401171,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 67320,
+        "unseen_prompt_token_nll,none": 1.4214502553317743,
+        "unseen_prompt_perplexity,none": 4.14312467401171
+      }
+    }
+  },
+  {
+    "step": 632,
+    "training_forward_passes": 1264,
+    "training_examples_seen": 5056,
+    "trigger_usd": 0.25,
+    "adaptation_usd": 0.25000040115130784,
+    "worker_usd_before_eval": 0.28219074826344026,
+    "worker_usd_after_eval": 0.2951152234251124,
+    "eval_seconds": 45.55362738499991,
+    "directory": "step-0000632",
+    "checkpoint": "adapter",
+    "scores": {
+      "ifeval/dev": {
+        "name": "ifeval/dev",
+        "sample_len": 500,
+        "completion_tokens": 67320,
+        "token_nll,none": 1.3801518014695804,
+        "perplexity,none": 3.9755050692037495,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 67320,
+        "unseen_prompt_token_nll,none": 1.3801518014695804,
+        "unseen_prompt_perplexity,none": 3.9755050692037495
+      }
+    }
+  },
+  {
+    "step": 1246,
+    "training_forward_passes": 2492,
+    "training_examples_seen": 9968,
+    "trigger_usd": 0.5,
+    "adaptation_usd": 0.5002945058153061,
+    "worker_usd_before_eval": 0.5468135112162166,
+    "worker_usd_after_eval": 0.5597386248608094,
+    "eval_seconds": 45.55587778300014,
+    "directory": "step-0001246",
+    "checkpoint": "adapter",
+    "scores": {
+      "ifeval/dev": {
+        "name": "ifeval/dev",
+        "sample_len": 500,
+        "completion_tokens": 67320,
+        "token_nll,none": 1.3504958955680624,
+        "perplexity,none": 3.8593388852946005,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 67320,
+        "unseen_prompt_token_nll,none": 1.3504958955680624,
+        "unseen_prompt_perplexity,none": 3.8593388852946005
+      }
+    }
+  },
+  {
+    "step": 1873,
+    "training_forward_passes": 3746,
+    "training_examples_seen": 14984,
+    "trigger_usd": 0.75,
+    "adaptation_usd": 0.7500182073212438,
+    "worker_usd_before_eval": 0.8100492274192137,
+    "worker_usd_after_eval": 0.8229768566796701,
+    "eval_seconds": 45.56474432699997,
+    "directory": "step-0001873",
+    "checkpoint": "adapter",
+    "scores": {
+      "ifeval/dev": {
+        "name": "ifeval/dev",
+        "sample_len": 500,
+        "completion_tokens": 67320,
+        "token_nll,none": 1.326444343810838,
+        "perplexity,none": 3.76762317022468,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 67320,
+        "unseen_prompt_token_nll,none": 1.326444343810838,
+        "unseen_prompt_perplexity,none": 3.76762317022468
+      }
+    }
+  },
+  {
+    "step": 2030,
+    "training_forward_passes": 4060,
+    "training_examples_seen": 16240,
+    "trigger_usd": null,
+    "adaptation_usd": 0.8153920938421393,
+    "worker_usd_before_eval": 0.888789042465765,
+    "worker_usd_after_eval": 0.9016969016734507,
+    "eval_seconds": 45.49506276500006,
+    "directory": "step-0002030",
+    "checkpoint": "adapter",
+    "scores": {
+      "ifeval/dev": {
+        "name": "ifeval/dev",
+        "sample_len": 500,
+        "completion_tokens": 67320,
+        "token_nll,none": 1.321876390930874,
+        "perplexity,none": 3.7504520933066705,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 67320,
+        "unseen_prompt_token_nll,none": 1.321876390930874,
+        "unseen_prompt_perplexity,none": 3.7504520933066705
+      }
+    }
+  }
+]

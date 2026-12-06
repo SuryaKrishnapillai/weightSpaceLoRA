@@ -1,0 +1,10 @@
+{
+  "status": "budget_reached",
+  "steps": 2030,
+  "last_evaluated_step": 2030,
+  "worker_seconds": 3179.877168846,
+  "estimated_worker_usd": 0.9021947503449872,
+  "adaptation_seconds": 2873.932376435004,
+  "adaptation_usd": 0.8153920938421393,
+  "training_examples_seen": 16240
+}

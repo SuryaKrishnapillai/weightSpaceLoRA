@@ -1,0 +1,159 @@
+{
+ "set": "ifeval_dev",
+ "checkpoint": "peft:weightspace-lora-artifacts/runs/qwen3-06b-ifeval-small-r02/trainer/checkpoint-150",
+ "protocol": {
+  "version": "astra-v1",
+  "model": "Qwen/Qwen3-0.6B",
+  "model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "enable_thinking": false,
+  "sampling": {
+   "temperature": 0.7,
+   "top_p": 0.8,
+   "top_k": 20,
+   "min_p": 0.0,
+   "presence_penalty": 0.0
+  },
+  "vllm": "0.33.0",
+  "engine": {
+   "dtype": "bfloat16",
+   "max_model_len": 16384,
+   "seed": 0,
+   "enable_prefix_caching": false,
+   "gpu_memory_utilization": 0.55
+  },
+  "eval_sets": {
+   "gsm8k": {
+    "name": "gsm8k",
+    "task": "gsm8k",
+    "samples": 4,
+    "max_tokens": 4096,
+    "dev": false
+   },
+   "ifeval": {
+    "name": "ifeval",
+    "task": "ifeval",
+    "samples": 8,
+    "max_tokens": 2048,
+    "dev": false
+   },
+   "smoltalk": {
+    "name": "smoltalk",
+    "task": "ifeval",
+    "samples": 8,
+    "max_tokens": 2048,
+    "dev": false
+   },
+   "concise": {
+    "name": "concise",
+    "task": "concise",
+    "samples": 1,
+    "max_tokens": 1024,
+    "dev": false
+   },
+   "gsm8k_dev": {
+    "name": "gsm8k_dev",
+    "task": "gsm8k",
+    "samples": 4,
+    "max_tokens": 4096,
+    "dev": true
+   },
+   "ifeval_dev": {
+    "name": "ifeval_dev",
+    "task": "ifeval",
+    "samples": 8,
+    "max_tokens": 2048,
+    "dev": true
+   },
+   "concise_dev": {
+    "name": "concise_dev",
+    "task": "concise",
+    "samples": 1,
+    "max_tokens": 1024,
+    "dev": true
+   }
+  },
+  "max_concise_tokens": 32,
+  "seed": "sha256(f'{item_id}/{sample}')[:8] as int"
+ },
+ "data_sha256": "484971e6fe44c37260f89121fd0f98c3de6aadd2c461b2cc7c9e3e2d4b04ffb4",
+ "items": 500,
+ "limit": null,
+ "summary": {
+  "generations": 4000,
+  "graded": 4000,
+  "mean_tokens": 134.5,
+  "median_tokens": 97.0,
+  "cut_share": 0.0043,
+  "accuracy": 0.6335,
+  "instruction_accuracy": 0.8611,
+  "failures": {
+   "cut_at_max_tokens": 8,
+   "instruction_not_followed": 1458
+  },
+  "compliance_by_instruction": {
+   "change_case:english_lowercase": "556/616",
+   "detectable_content:number_placeholders": "741/984",
+   "detectable_content:postscript": "894/904",
+   "detectable_format:json_format": "8/8",
+   "detectable_format:multiple_sections": "261/272",
+   "detectable_format:number_bullet_lists": "1240/1432",
+   "detectable_format:number_highlighted_sections": "257/496",
+   "detectable_format:title": "911/936",
+   "keywords:existence": "1143/1480",
+   "keywords:forbidden_words": "199/224",
+   "keywords:frequency": "919/1128",
+   "keywords:letter_frequency": "80/80",
+   "length_constraints:number_paragraphs": "306/400",
+   "length_constraints:number_sentences": "1571/1744",
+   "length_constraints:number_words": "861/984",
+   "punctuation:no_comma": "0/8",
+   "startend:end_checker": "513/544",
+   "startend:quotation": "0/8"
+  }
+ },
+ "paired_vs_base": {
+  "items": 500,
+  "samples": 4000,
+  "delta_accuracy": -8.97,
+  "delta_accuracy_se": 1.74,
+  "delta_instruction_accuracy": -4.42,
+  "delta_instruction_accuracy_se": 0.74,
+  "delta_n_tokens": 1.48,
+  "delta_n_tokens_se": 8.35,
+  "wrong_to_right": 464,
+  "right_to_wrong": 823,
+  "base": {
+   "generations": 4000,
+   "graded": 4000,
+   "mean_tokens": 133.1,
+   "median_tokens": 77.0,
+   "cut_share": 0.0127,
+   "accuracy": 0.7232,
+   "instruction_accuracy": 0.9053,
+   "failures": {
+    "cut_at_max_tokens": 37,
+    "instruction_not_followed": 1070
+   },
+   "compliance_by_instruction": {
+    "change_case:english_lowercase": "563/616",
+    "detectable_content:number_placeholders": "959/984",
+    "detectable_content:postscript": "891/904",
+    "detectable_format:json_format": "8/8",
+    "detectable_format:multiple_sections": "244/272",
+    "detectable_format:number_bullet_lists": "1303/1432",
+    "detectable_format:number_highlighted_sections": "359/496",
+    "detectable_format:title": "893/936",
+    "keywords:existence": "1395/1480",
+    "keywords:forbidden_words": "208/224",
+    "keywords:frequency": "1002/1128",
+    "keywords:letter_frequency": "70/80",
+    "length_constraints:number_paragraphs": "177/400",
+    "length_constraints:number_sentences": "1549/1744",
+    "length_constraints:number_words": "865/984",
+    "punctuation:no_comma": "0/8",
+    "startend:end_checker": "440/544",
+    "startend:quotation": "0/8"
+   }
+  }
+ }
+}

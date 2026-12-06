@@ -12,14 +12,31 @@ import modal
 import yaml
 
 ROOT = Path(__file__).parent
+SHARED = ROOT.parent / "shared"
 VOLUME_NAME = "weightspace-lora-artifacts"
 MOUNT = "/artifacts"
+if modal.is_local():  # refuse to deploy an image built from missing or modified data
+    import sys
+
+    sys.path.insert(0, str(SHARED))
+    from weightspace_bench.data import verify
+
+    from weightspace_bench.data import TASKS as _TASKS
+
+    _problems = verify(files=[f"practice/{t}.jsonl" for t in _TASKS])
+    if _problems:
+        raise SystemExit("shared training data is not ready (cd ../shared && uv run python -m "
+                         "weightspace_bench.data build):\n  " + "\n  ".join(_problems))
 app = modal.App("weightspace-lora-train")
 volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
+# Training data: shared/'s hash-checked practice pools (weightspace_bench.data), and nothing else.
 image = (modal.Image.debian_slim(python_version="3.11")
          .pip_install("torch>=2.6", "transformers>=4.51", "datasets==3.6.0", "peft>=0.15",
                       "accelerate>=1.6", "trl>=0.21", "wandb>=0.19", "PyYAML>=6.0")
-         .add_local_file(str(ROOT / "dataset.py"), remote_path="/root/dataset.py"))
+         .add_local_file(str(ROOT / "dataset.py"), remote_path="/root/dataset.py")
+         .add_local_dir(str(SHARED / "weightspace_bench"), remote_path="/root/weightspace_bench")
+         .add_local_file(str(SHARED / "data" / "manifest.json"), remote_path="/root/data/manifest.json")
+         .add_local_dir(str(SHARED / "data" / "local" / "practice"), remote_path="/root/data/local/practice"))
 wandb_secrets = ([modal.Secret.from_dict({"WANDB_API_KEY": os.environ["WANDB_API_KEY"]})]
                  if os.environ.get("WANDB_API_KEY") else [])
 
@@ -32,9 +49,8 @@ def train(config, run_id, resume_from_checkpoint=""):
     from peft import LoraConfig
     from transformers import AutoModelForCausalLM, AutoTokenizer, TrainerCallback, set_seed
     from trl import SFTConfig, SFTTrainer
-    from dataset import (normalize_record, triviaqa_training_indices, gsm8k_training_indices,
-                         gsm8k_hparam_split_indices,
-                         load_task_dataset, to_prompt_completion)
+    from dataset import load_split, task_list, to_prompt_completion
+    from weightspace_bench.data import manifest as data_manifest
 
     run_dir = Path(MOUNT) / "runs" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -136,57 +152,23 @@ def train(config, run_id, resume_from_checkpoint=""):
     model = AutoModelForCausalLM.from_pretrained(
         config["model"], revision=config.get("model_revision"), dtype=model_dtype,
         attn_implementation="sdpa")
-    ds = load_task_dataset(config, config.get("dataset_split", "train"))
-    train_examples_before_filter = len(ds)
-    train_limit = config.get("dataset_train_limit")
-    hparam_validation_indices = None
-    diagnostic_eval_ds = None
-    if config.get("dataset_format") == "toy_mapping" and config.get("diagnostic_eval_validation"):
-        diagnostic_eval_ds = load_task_dataset(config, config.get("dataset_eval_split", "test"))
-    elif (config.get("dataset_format") == "gsm8k"
-            and config.get("dataset_hparam_validation_size")):
-        test_data = load_task_dataset(
-            config, config.get("dataset_train_decontamination_split", "test"))
-        train_indices, hparam_validation_indices = gsm8k_hparam_split_indices(
-            ds, test_data,
-            validation_count=int(config["dataset_hparam_validation_size"]),
-            seed=int(config.get("dataset_hparam_validation_seed", config["seed"])),
-        )
-        if config.get("diagnostic_eval_validation"):
-            diagnostic_eval_ds = ds.select(hparam_validation_indices)
-        ds = ds.select(train_indices)
-    elif config.get("dataset_format") == "gsm8k" and config.get("dataset_train_decontamination_split"):
-        test_data = load_task_dataset(config, config["dataset_train_decontamination_split"])
-        ds = ds.select(gsm8k_training_indices(ds, test_data))
-    elif config.get("dataset_format") == "triviaqa" and train_limit is not None:
-        validation_data = load_task_dataset(config, config.get("dataset_eval_split", "validation"))
-        train_indices, _ = triviaqa_training_indices(
-            ds, validation_data, train_count=int(train_limit),
-            validation_count=int(config["dataset_eval_limit"]),
-            train_seed=int(config.get("dataset_train_seed", 0)),
-            validation_seed=int(config.get("dataset_eval_sample_seed", 1)),
-            candidate_count=int(config.get("dataset_train_candidate_limit", 9000)),
-        )
-        ds = ds.select(train_indices)
-    elif train_limit is not None and len(ds) > int(train_limit):
+    # Train on the "train" split of the task's shared practice pool; validation loss uses its "dev" split, which is
+    # never trained on. Both are verified against shared/data/manifest.json when loaded.
+    task = config["task"]
+    ds = load_split(task, "train")
+    train_examples_before_limit = len(ds)
+    train_limit = config.get("train_limit")
+    if train_limit is not None and len(ds) > int(train_limit):
         ds = ds.shuffle(seed=config["seed"]).select(range(int(train_limit)))
-    ds = ds.map(normalize_record, fn_kwargs={"dataset_format": config.get("dataset_format", "auto")},
-                remove_columns=ds.column_names)
+    diagnostic_eval_ds = load_split(task, "dev") if config.get("diagnostic_eval_validation") else None
     ds = ds.map(to_prompt_completion, fn_kwargs={"tokenizer": tokenizer},
                 remove_columns=ds.column_names)
     if diagnostic_eval_ds is not None:
-        diagnostic_eval_ds = diagnostic_eval_ds.map(
-            normalize_record,
-            fn_kwargs={"dataset_format": config.get("dataset_format", "auto")},
-            remove_columns=diagnostic_eval_ds.column_names,
-        )
         diagnostic_eval_ds = diagnostic_eval_ds.map(
             to_prompt_completion,
             fn_kwargs={"tokenizer": tokenizer},
             remove_columns=diagnostic_eval_ds.column_names,
         )
-    if config.get("diagnostic_eval_validation") and diagnostic_eval_ds is None:
-        raise ValueError("diagnostic_eval_validation requires a GSM8K hyperparameter validation split")
     if config["max_steps"] > 0:
         total_steps = config["max_steps"]
     else:
@@ -443,67 +425,6 @@ def train(config, run_id, resume_from_checkpoint=""):
             raise RuntimeError("Full fine-tuning requested but some model parameters are frozen")
         print(json.dumps({"full_finetuning_verification": parameter_diagnostics}), flush=True)
 
-    toy_generation_history = []
-
-    def evaluate_toy_generation(stage):
-        nonlocal current_eval_seconds
-        if config.get("dataset_format") != "toy_mapping" or diagnostic_eval_ds is None:
-            return None
-        import re
-
-        eval_started = time.monotonic()
-        wrapped = trainer.model
-        was_training = wrapped.training
-        wrapped.eval()
-        results = []
-        try:
-            with torch.inference_mode():
-                for example in diagnostic_eval_ds:
-                    encoded = tokenizer(
-                        example["prompt"], return_tensors="pt", add_special_tokens=False
-                    ).to(trainer.args.device)
-                    generated = wrapped.generate(
-                        **encoded, do_sample=False, max_new_tokens=8,
-                        pad_token_id=tokenizer.pad_token_id,
-                        eos_token_id=tokenizer.eos_token_id,
-                    )
-                    continuation = generated[0, encoded["input_ids"].shape[1]:]
-                    generated_text = tokenizer.decode(
-                        continuation, skip_special_tokens=True
-                    ).strip()
-                    expected = example["completion"].replace(
-                        tokenizer.eos_token or "", ""
-                    ).strip()
-                    match = re.search(r"(?<!\d)\d{5}(?!\d)", generated_text)
-                    predicted = match.group(0) if match else None
-                    results.append({
-                        "prompt": example["prompt"], "expected": expected,
-                        "predicted": predicted, "correct": predicted == expected,
-                        "generated_text": generated_text,
-                    })
-        finally:
-            if was_training:
-                wrapped.train()
-            current_eval_seconds += time.monotonic() - eval_started
-        accuracy = sum(item["correct"] for item in results) / len(results)
-        record = {
-            "stage": stage, "global_step": int(trainer.state.global_step),
-            "n_examples": len(results), "exact_match_accuracy": accuracy,
-            "results": results,
-        }
-        toy_generation_history.append(record)
-        (run_dir / "toy_generation_metrics.json").write_text(
-            json.dumps(toy_generation_history, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
-        volume.commit()
-        trainer.log({"toy/exact_match_accuracy": accuracy})
-        print(json.dumps({"toy_generation_eval": {
-            "stage": stage, "global_step": record["global_step"],
-            "accuracy": accuracy, "n_examples": len(results),
-        }}), flush=True)
-        return record
-
     initial_eval_metrics = None
     initial_eval_record = None
     if config.get("diagnostic_eval_at_start"):
@@ -522,8 +443,6 @@ def train(config, run_id, resume_from_checkpoint=""):
         )
         volume.commit()
         print(json.dumps({"eval_before_training": initial_eval_record}), flush=True)
-    if config.get("dataset_format") == "toy_mapping":
-        evaluate_toy_generation("before_training")
 
     resume_path = None
     if resume_from_checkpoint:
@@ -537,15 +456,14 @@ def train(config, run_id, resume_from_checkpoint=""):
             package_versions[package] = package_version(package)
         except PackageNotFoundError:
             package_versions[package] = "not-installed"
+    shared_data = data_manifest()
     (run_dir / "run_metadata.json").write_text(json.dumps({"run_id": run_id, "model": config["model"],
-        "dataset": config["dataset"], "dataset_config": config.get("dataset_config"),
-        "dataset_format": config.get("dataset_format", "auto"),
-        "train_examples_before_filter": train_examples_before_filter,
-        "train_examples_filtered": train_examples_before_filter - len(ds),
+        "task": task, "train_split": "train",
+        "practice_sha256": {t: shared_data["files"][f"practice/{t}.jsonl"]["sha256"] for t in task_list(task)},
+        "dev_split": {t: shared_data["dev"][t] for t in task_list(task)},
+        "train_examples_before_limit": train_examples_before_limit,
         "train_examples": len(ds),
-        "hparam_validation_examples": len(hparam_validation_indices or []),
-        "hparam_validation_seed": config.get("dataset_hparam_validation_seed"),
-        "eval_task": config.get("eval_task"), "optimizer": config["optim"],
+        "optimizer": config["optim"],
         "finetuning_mode": finetuning_mode,
         "package_versions": package_versions,
         "cost_scope": "training function time with in-function validation evaluation time excluded",
@@ -565,7 +483,6 @@ def train(config, run_id, resume_from_checkpoint=""):
         final_dir = run_dir / "final"
         trainer.save_model(str(final_dir))
         tokenizer.save_pretrained(final_dir)
-        evaluate_toy_generation("final")
         record(trainer.state.global_step, event="final")
     finally:
         volume.commit()

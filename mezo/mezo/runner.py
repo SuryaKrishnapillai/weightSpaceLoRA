@@ -1,9 +1,9 @@
-"""Run a baseline, train with MeZO, and evaluate at adaptation spend milestones."""
+"""Train with MeZO on a shared practice pool, recording dev-split loss and saving checkpoints at adaptation
+spend milestones. Benchmark scores come from shared/'s evaluator, run on the saved checkpoints."""
 
 import json
 import math
 import time
-from dataclasses import replace
 from importlib.metadata import version
 from pathlib import Path
 
@@ -12,7 +12,7 @@ import torch
 from .artifacts import Artifacts, write_json
 from .config import RunConfig
 from .data import prepare_completions, unseen_prompts
-from .evals import EvalSuite, EvaluationDeadline, evaluate_completions
+from .evals import EvaluationDeadline, evaluate_completions
 from .inference import attach_lora, load_model
 from .training import Trainer
 
@@ -46,51 +46,41 @@ def execute(raw_config: dict, plan: dict, directory: str, commit, *, started: fl
         write_json(output / "run.json", {
             **run_info, "config": raw_config, "cost_plan": plan, "device": device,
             "versions": {package: version(package) for package in
-                         ("torch", "transformers", "datasets", "peft", "lm-eval", "modal")},
+                         ("torch", "transformers", "peft", "modal")},
         })
         status("running")
-        suite = None if config.eval.defer_tasks else EvalSuite(config.eval, config.seed)
         model, tokenizer = load_model(config.model, device)
-        holdout_split = config.eval.completion_holdout_split
-        if config.training is not None:
-            data_options = {"seed": config.seed, "max_length": config.training.max_length,
-                            "enable_thinking": config.eval.enable_thinking}
-            rows, manifest = prepare_completions(config.data, tokenizer, **data_options)
-            write_json(output / "training_data.json", manifest)
-            if holdout_split is not None:
-                holdout_config = replace(config.data, split=holdout_split, limit=None, fail_on_overlength=True)
-                holdout_rows, holdout_manifest = prepare_completions(holdout_config, tokenizer, **data_options)
-                unseen = unseen_prompts(rows, holdout_rows)
-                holdout_name = f"{config.data.subset or config.data.repo}/{holdout_split}"
-                holdout_manifest["split"] = holdout_split
-                holdout_manifest["unseen_prompt_rows"] = [
-                    index for index, is_unseen in zip(holdout_manifest["kept_rows"], unseen, strict=True)
-                    if is_unseen
-                ]
-                write_json(output / "holdout_data.json", holdout_manifest)
-                status("baseline_pending")
+        # Train on the shared "train" split; validation loss on the "dev" split, which is never trained on.
+        rows, manifest = prepare_completions(config.data, "train", tokenizer, seed=config.seed,
+                                             max_length=config.training.max_length, limit=config.data.limit)
+        write_json(output / "training_data.json", manifest)
+        if config.dev_loss:
+            dev_rows, dev_manifest = prepare_completions(
+                config.data, "dev", tokenizer, seed=config.seed, max_length=config.training.max_length,
+                limit=config.dev_limit,
+            )
+            unseen = unseen_prompts(rows, dev_rows)
+            dev_name = f"{config.data.task}/dev"
+            dev_manifest["unseen_prompt_ids"] = [
+                item for item, is_unseen in zip(dev_manifest["kept_ids"], unseen, strict=True) if is_unseen
+            ]
+            write_json(output / "dev_data.json", dev_manifest)
+        status("baseline_pending")
 
-        checkpoint = ("model" if config.training and config.training.parameterization == "full"
-                      else "adapter")
+        checkpoint = "model" if config.training.parameterization == "full" else "adapter"
 
         def evaluate(trigger_usd=None, *, save_checkpoint=False):
             before = time.monotonic()
-            if holdout_split is not None:
-                holdout_metrics = evaluate_completions(
-                    model, tokenizer, holdout_rows, unseen, config.training.batch_size, deadline,
+            results = {"results": {}, "n-samples": {}, "higher_is_better": {}}
+            if config.dev_loss:
+                dev_metrics = evaluate_completions(
+                    model, tokenizer, dev_rows, unseen, config.training.batch_size, deadline,
                 )
-                print(json.dumps({"step": steps, "task": holdout_name, **holdout_metrics}), flush=True)
-            if suite is None:
-                results = {"results": {}, "n-samples": {}, "higher_is_better": {}}
-                samples = {}
-            else:
-                results, samples = suite.evaluate(model, tokenizer, deadline)
-            if holdout_split is not None:
-                results["results"][holdout_name] = {"name": holdout_name, **holdout_metrics}
-                results["n-samples"][holdout_name] = {"original": len(holdout_rows),
-                                                      "effective": len(holdout_rows)}
-                results["higher_is_better"][holdout_name] = {
-                    key.split(",")[0]: False for key in holdout_metrics if "," in key
+                print(json.dumps({"step": steps, "task": dev_name, **dev_metrics}), flush=True)
+                results["results"][dev_name] = {"name": dev_name, **dev_metrics}
+                results["n-samples"][dev_name] = {"original": len(dev_rows), "effective": len(dev_rows)}
+                results["higher_is_better"][dev_name] = {
+                    key.split(",")[0]: False for key in dev_metrics if "," in key
                 }
             after = time.monotonic()
             point = {
@@ -101,19 +91,17 @@ def execute(raw_config: dict, plan: dict, directory: str, commit, *, started: fl
                 "worker_usd_after_eval": (after - started) * rate,
                 "eval_seconds": after - before,
             }
-            artifacts.record_evaluation(point, results, samples, model=model,
+            artifacts.record_evaluation(point, results, model=model,
                                         checkpoint=checkpoint if save_checkpoint else None)
             status("training" if save_checkpoint else "baseline_evaluated")
             print(json.dumps(point), flush=True)
             return time.monotonic() - before
 
-        precision = config.training.matmul_precision if config.training else "highest"
+        precision = config.training.matmul_precision
         torch.set_float32_matmul_precision(precision)
         last_eval_seconds = evaluate()
-        if config.training is None:
-            return status("baseline_complete")
 
-        # lm-eval seeds its own RNGs. Reset the seed before parameter initialization.
+        # Reset the seed before parameter initialization.
         torch.manual_seed(config.seed)
         if checkpoint == "adapter":
             model = attach_lora(model, config.training)

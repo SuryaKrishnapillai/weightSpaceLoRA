@@ -1,0 +1,32 @@
+[project]
+name = "weightspace-bench"
+version = "0.1.0"
+description = "Shared frozen datasets and one evaluator (the Astra weight-space-programming protocol) for every technique in this repo."
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "datasets>=3.6",
+    "huggingface_hub",
+    "instruction-following-eval",
+    "langdetect==1.0.9",
+    "nltk==3.10.4",
+    "immutabledict",
+    "modal>=1.5.2,<1.6",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "numpy", "safetensors", "torch"]
+
+[tool.uv.sources]
+# the exact grader commit the Astra sandbox installs (sandbox/Dockerfile)
+instruction-following-eval = { git = "https://github.com/josejg/instruction_following_eval", rev = "0c495b2f95155e8b10acb919ae283bfb4d5be6e2" }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["weightspace_bench"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

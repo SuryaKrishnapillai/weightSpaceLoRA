@@ -12,9 +12,7 @@ dependencies = ["modal==1.6.3"]
 compute = [
     "torch==2.15.0",
     "transformers==5.22.1",
-    "datasets==5.1.0",
     "peft==0.21.0",
-    "lm-eval[hf,ifeval]==0.4.13",
     "numpy==2.5.4",
 ]
 test = ["pytest>=8", "torch==2.15.0"]

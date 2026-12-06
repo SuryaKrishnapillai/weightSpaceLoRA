@@ -19,14 +19,10 @@ class Artifacts:
         self.points = []
         directory.mkdir(parents=True, exist_ok=False)
 
-    def record_evaluation(self, point: dict, results: dict, samples: dict, *, model=None,
-                          checkpoint: str | None = None):
-        from lm_eval.utils import handle_non_serializable
-
+    def record_evaluation(self, point: dict, results: dict, *, model=None, checkpoint: str | None = None):
         directory = self.directory / f"step-{point['step']:07d}"
         directory.mkdir()
-        write_json(directory / "eval.json", results, default=handle_non_serializable)
-        write_json(directory / "samples.json", samples, default=handle_non_serializable)
+        write_json(directory / "eval.json", results, default=str)
         if checkpoint is not None:
             model.save_pretrained(directory / checkpoint, safe_serialization=True)
         self.points.append({
@@ -34,7 +30,7 @@ class Artifacts:
             **({"checkpoint": checkpoint} if checkpoint else {}),
             "scores": {**results.get("groups", {}), **results["results"]},
         })
-        write_json(self.directory / "points.json", self.points, default=handle_non_serializable)
+        write_json(self.directory / "points.json", self.points, default=str)
         self._write_curve()
 
     def _write_curve(self):

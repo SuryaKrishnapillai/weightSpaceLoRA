@@ -3,8 +3,10 @@
 import json
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
+
+from .shared_data import TASKS, protocol
 
 
 def positive(name: str, value: float) -> None:
@@ -40,25 +42,22 @@ class ModelConfig:
 
     def __post_init__(self):
         pinned_revision("model.revision", self.revision)
+        if (self.repo, self.revision) != (protocol.MODEL_ID, protocol.MODEL_REVISION):
+            raise ValueError(f"model must be the shared protocol's {protocol.MODEL_ID}@{protocol.MODEL_REVISION}")
 
 
 @dataclass(frozen=True)
 class DataConfig:
-    repo: str
-    revision: str
-    subset: str | None = None
-    split: str = "train"
-    format: str = "prompt_completion"
-    prompt_field: str = "prompt"
-    completion_field: str = "completion"
-    limit: int | None = None
+    """Which shared practice pool to train on (shared/weightspace_bench.data). Training always uses its "train"
+    split; the "dev" split is reserved for validation."""
+    task: str
+    limit: int | None = None  # a seeded random subset of the train split, for smoke tests
     fail_on_overlength: bool = False
 
     def __post_init__(self):
-        pinned_revision("data.revision", self.revision)
+        if self.task not in TASKS:
+            raise ValueError(f"data.task must be one of {TASKS}")
         positive_int("data.limit", self.limit, optional=True)
-        if self.format not in {"gsm8k", "prompt_completion", "messages"}:
-            raise ValueError("data.format must be gsm8k, prompt_completion, or messages")
 
 
 @dataclass(frozen=True)
@@ -95,75 +94,31 @@ class TrainingConfig:
 
 
 @dataclass(frozen=True)
-class EvalConfig:
-    tasks: list[str]
-    batch_size: int
-    max_new_tokens: int
-    max_length: int
-    limit: int | None = None
-    num_fewshot: int | None = None
-    enable_thinking: bool = False
-    dataset_revisions: dict[str, str] = field(default_factory=dict)
-    completion_holdout_split: str | None = None
-    defer_tasks: bool = False
-
-    def __post_init__(self):
-        for name in ("batch_size", "max_new_tokens", "max_length"):
-            positive_int(f"eval.{name}", getattr(self, name))
-        positive_int("eval.limit", self.limit, optional=True)
-        if self.num_fewshot is not None and (type(self.num_fewshot) is not int or self.num_fewshot < 0):
-            raise ValueError("eval.num_fewshot must be a nonnegative integer or null")
-        names("eval.tasks", self.tasks)
-        if type(self.defer_tasks) is not bool or (self.defer_tasks and self.completion_holdout_split is None):
-            raise ValueError("eval.defer_tasks requires a completion holdout")
-        if type(self.enable_thinking) is not bool:
-            raise ValueError("eval.enable_thinking must be a boolean")
-        if self.max_new_tokens >= self.max_length:
-            raise ValueError("eval.max_new_tokens must be smaller than eval.max_length")
-        for task, revision in self.dataset_revisions.items():
-            if task not in self.tasks:
-                raise ValueError(f"Dataset revision given for unselected eval task {task}")
-            pinned_revision(f"eval.dataset_revisions.{task}", revision)
-
-
-@dataclass(frozen=True)
 class RunConfig:
     model: ModelConfig
-    eval: EvalConfig
+    data: DataConfig
+    training: TrainingConfig
     budget_usd: float
     seed: int
-    data: DataConfig | None = None
-    training: TrainingConfig | None = None
-    eval_every_usd: float | None = None
+    eval_every_usd: float
+    dev_loss: bool = True  # validation loss on the task's shared dev split at every checkpoint
+    dev_limit: int | None = None  # first N dev items, for smoke tests
 
     def __post_init__(self):
         positive("budget_usd", self.budget_usd)
         if type(self.seed) is not int or not 0 <= self.seed < 2**32:
             raise ValueError("seed must be an integer in [0, 2**32)")
-        if self.training is not None:
-            if self.data is None or self.eval_every_usd is None:
-                raise ValueError("Training requires data and eval_every_usd")
-            if self.data.repo == "openai/gsm8k" and self.data.split != "train":
-                raise ValueError("GSM8K training must use the official train split")
-            positive("eval_every_usd", self.eval_every_usd)
-            if self.eval_every_usd >= self.budget_usd:
-                raise ValueError("eval_every_usd must be smaller than budget_usd")
-        elif self.data is not None or self.eval_every_usd is not None:
-            raise ValueError("Baseline-only runs omit data and eval_every_usd")
-        holdout = self.eval.completion_holdout_split
-        if holdout is not None:
-            if self.data is None or not isinstance(holdout, str):
-                raise ValueError("A completion holdout requires training data and a named split")
-            if not all(re.fullmatch(r"[A-Za-z0-9_]+", split) for split in (self.data.split, holdout)):
-                raise ValueError("A completion holdout requires single named train and evaluation splits")
-            if self.data.split == holdout:
-                raise ValueError("The completion holdout must use a different split from training")
+        positive("eval_every_usd", self.eval_every_usd)
+        if self.eval_every_usd >= self.budget_usd:
+            raise ValueError("eval_every_usd must be smaller than budget_usd")
+        if type(self.dev_loss) is not bool:
+            raise ValueError("dev_loss must be a boolean")
+        positive_int("dev_limit", self.dev_limit, optional=True)
 
     @classmethod
     def from_dict(cls, values: dict):
         values = values.copy()
-        for key, schema in (("model", ModelConfig), ("eval", EvalConfig),
-                            ("data", DataConfig), ("training", TrainingConfig)):
+        for key, schema in (("model", ModelConfig), ("data", DataConfig), ("training", TrainingConfig)):
             if values.get(key) is not None:
                 values[key] = schema(**values[key])
         return cls(**values)
