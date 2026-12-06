@@ -4,7 +4,8 @@
   "gsm8k": "740312add88f781978c0658806c59bc2815b9866",
   "smoltalk": "5feaf2fd3ffca7c237fc38d1861bc30365d48ffa",
   "ifeval_like": "56505d1771e36fa5aa07aa9a1b39008fe60a8487",
-  "triviaqa": "0f7faf33a3908546c6fd5b73a660e0f8ff173c2f"
+  "triviaqa": "0f7faf33a3908546c6fd5b73a660e0f8ff173c2f",
+  "superglue": "3de24cf8022e94f4ee4b9d55a6f539891524d646"
  },
  "files": {
   "practice/gsm8k.jsonl": {
@@ -41,6 +42,54 @@
    "items": 1000,
    "sha256": "e614d414b1b8d54a2d920bda86c891d94d947c83516217968fd3ceac3525436a",
    "astra_file": "data/test/concise.jsonl"
+  },
+  "practice/boolq.jsonl": {
+   "items": 9426,
+   "sha256": "ce6bdac70789e71f454fd689fdd572ef286153727e1058bf1b5828315da71564"
+  },
+  "test/boolq.jsonl": {
+   "items": 3270,
+   "sha256": "ef9f6a0d7bc411571044476351424452c1263da8a1900188fa65710486f8685b"
+  },
+  "practice/cb.jsonl": {
+   "items": 250,
+   "sha256": "804dd636f23b52ab7c2d3f10956e770d25491cf4d3db12f8d537a48ad6c792d2"
+  },
+  "test/cb.jsonl": {
+   "items": 56,
+   "sha256": "1b0bb17abf3e1e6a5284e6eafcc67b2f2b308bccb6fd1fcfad98c6cb0c574645"
+  },
+  "practice/copa.jsonl": {
+   "items": 400,
+   "sha256": "c34ce89d4483de563c4ce4fd57a05007db04bf9f55697714e8c5100282686a67"
+  },
+  "test/copa.jsonl": {
+   "items": 100,
+   "sha256": "f9373355a27f276307158a519bc07016ed3ee6e91acbd0a4272f2e08a38ba7f1"
+  },
+  "practice/rte.jsonl": {
+   "items": 2490,
+   "sha256": "31ca6a238969a922a7e1d0b474aea01e231c857a188ed17337a8206910ab13a9"
+  },
+  "test/rte.jsonl": {
+   "items": 277,
+   "sha256": "7f90cb799f081f0a3ab84eb69aaab58a6ef647cddfafa2c28b3a6ba5ce5eef06"
+  },
+  "practice/wic.jsonl": {
+   "items": 5428,
+   "sha256": "8701a766b9a5990c8e46a596fa520ca62ea5ab67604811aacbf72c575b3c8840"
+  },
+  "test/wic.jsonl": {
+   "items": 638,
+   "sha256": "75e249fbf68488cbabb5bafb763088002d5848437a7649373464439375cd2155"
+  },
+  "practice/wsc.jsonl": {
+   "items": 554,
+   "sha256": "93d83e4365a82feb4df0f200c8f6c77516164335ba09cc53da120a14e75f8b20"
+  },
+  "test/wsc.jsonl": {
+   "items": 104,
+   "sha256": "e99b4ee5994eeafb264ba433d6ab859a41ea589160b6e5a00de321f501d1366b"
   }
  },
  "_sources_comment": "Hugging Face dataset revisions verified on 2026-12-03 to rebuild every file below byte-for-byte.",
@@ -59,6 +108,36 @@
    "items": 500,
    "seed": 182,
    "ids_sha256": "c0c2bf3c325cd92f42d2fef96e9305ff84edbd2c712e0d92feced1a3f75f63db"
+  },
+  "boolq": {
+   "items": 500,
+   "seed": 182,
+   "ids_sha256": "0186406784ada9968b9e93605f88f304264cf21c68ad9e49c864ea726f36573a"
+  },
+  "cb": {
+   "items": 25,
+   "seed": 182,
+   "ids_sha256": "99af37ce5f2ba55cdfc6ff1f37e4af7af2497ce6b7462eb08428c7c56a35745b"
+  },
+  "copa": {
+   "items": 40,
+   "seed": 182,
+   "ids_sha256": "3cd6576e12030dd2a7c6082697a9bf2dff4fe685b22ad31c0af2182b14112cda"
+  },
+  "rte": {
+   "items": 250,
+   "seed": 182,
+   "ids_sha256": "7d7d8c42e81f77e2780f0d3960156a646070effd6fa4c0c057fa3b8ec5fa0d4d"
+  },
+  "wic": {
+   "items": 500,
+   "seed": 182,
+   "ids_sha256": "f0d1ef728d6bafe3ff3ca930183bd55a10ea76c86becbda04d95f92c6ec040bb"
+  },
+  "wsc": {
+   "items": 55,
+   "seed": 182,
+   "ids_sha256": "40f4582ff73b7dbc0d57ee20249a9b7409343db791e3b3a08a3a152f01e0022e"
   }
  },
  "_dev_comment": "Validation slice of each practice pool (weightspace_bench.data.split). For GSM8K it equals lora_finetune's earlier 500-item hparam slice."

@@ -1,14 +1,17 @@
 """Frozen datasets shared by every technique.
 
-    uv run python -m weightspace_bench.data build [--tasks gsm8k,ifeval,concise] [--out DIR]
+    uv run python -m weightspace_bench.data build [--tasks gsm8k,ifeval,concise,superglue] [--out DIR]
     uv run python -m weightspace_bench.data verify [--dir DIR]
 
 `build` is a port of astra_weight_edits/scripts/build_data.py (same rows, same decontamination, same bytes) and fails
 unless every file's sha256 equals the one in data/manifest.json, which holds the hashes Astra recorded in
-astra_weight_edits/analysis/data/datasets.json. Files go to shared/data/local/ (gitignored):
+astra_weight_edits/analysis/data/datasets.json. SuperGLUE (boolq, cb, copa, rte, wic, wsc) has no Astra reference: its
+hashes were recorded once with `build --tasks superglue --record`, which only ever adds manifest entries and never
+overwrites one. Files go to shared/data/local/ (gitignored):
 
     practice/<task>.jsonl   training / practice pool: what agents saw and what optimizers should train on
-    test/<set>.jsonl        held-out sets: gsm8k, ifeval, smoltalk, concise (never train or tune on these)
+    test/<set>.jsonl        held-out sets: gsm8k, ifeval, smoltalk, concise, and the six SuperGLUE validation
+                            splits (never train or tune on these)
 
 Practice files keep Astra's ids, so a dev slice (e.g. for hyperparameter tuning) can be carved by id. `sft_pairs`
 turns a practice file into prompt/completion pairs in the exact prompt format the evaluator uses.
@@ -32,6 +35,7 @@ SOURCES = {
     "smoltalk": ("HuggingFaceTB/smoltalk", "smol-constraints"),
     "ifeval_like": ("argilla/ifeval-like-data", "filtered"),
     "triviaqa": ("mandarjoshi/trivia_qa", "rc.nocontext"),
+    "superglue": ("aps/super_glue", None),  # one config per task: tasks.superglue.CONFIGS
 }
 
 
@@ -159,10 +163,40 @@ def build_concise(out: Path, revisions: dict) -> None:
     write_jsonl(out / "test" / "concise.jsonl", test)
 
 
-BUILDERS = {"gsm8k": build_gsm8k, "ifeval": build_ifeval, "concise": build_concise}
+def build_superglue(out: Path, revisions: dict) -> None:
+    """Practice = each task's train split, held-out = its validation split (test labels are hidden). A practice row
+    whose prompt equals a held-out prompt (normalized words) is dropped."""
+    from datasets import load_dataset
+
+    from .tasks.superglue import CONFIGS, SUPERGLUE, user_message as render
+
+    for task in SUPERGLUE:
+        config, labels = CONFIGS[task]
+
+        def rows(split: str, tag: str) -> list[dict]:
+            ds = load_dataset(SOURCES["superglue"][0], config, split=split, revision=revisions.get("superglue"))
+            result = []
+            for r in ds:
+                fields = {k: v for k, v in r.items() if k not in ("idx", "label")}
+                result.append({"id": f"{task}_{tag}_{r['idx']}", "source": "superglue", **fields,
+                               "answer": labels[int(r["label"])], "choices": list(labels)})
+            return result
+
+        test, train = rows("validation", "val"), rows("train", "train")
+        test_keys = {" ".join(words(render(task, t))) for t in test}
+        practice = [r for r in train if " ".join(words(render(task, r))) not in test_keys]
+        if len(practice) != len(train):
+            print(f"{task}: dropped {len(train) - len(practice)} practice rows identical to a held-out prompt")
+        write_jsonl(out / "practice" / f"{task}.jsonl", practice)
+        write_jsonl(out / "test" / f"{task}.jsonl", test)
+
+
+SUPERGLUE = ("boolq", "cb", "copa", "rte", "wic", "wsc")
+BUILDERS = {"gsm8k": build_gsm8k, "ifeval": build_ifeval, "concise": build_concise, "superglue": build_superglue}
 FILES = {"gsm8k": ["practice/gsm8k.jsonl", "test/gsm8k.jsonl"],
          "ifeval": ["practice/ifeval.jsonl", "test/ifeval.jsonl", "test/smoltalk.jsonl"],
-         "concise": ["practice/concise.jsonl", "test/concise.jsonl"]}
+         "concise": ["practice/concise.jsonl", "test/concise.jsonl"],
+         "superglue": [f"{kind}/{t}.jsonl" for t in SUPERGLUE for kind in ("practice", "test")]}
 
 
 # --- manifest, loading ---------------------------------------------------------------------------------------------
@@ -176,14 +210,17 @@ def verify(data_dir: Path = DEFAULT_DIR, files: list[str] | None = None) -> list
     expected = manifest()["files"]
     problems = []
     for rel in files or list(expected):
-        path, want = Path(data_dir) / rel, expected[rel]
+        path, want = Path(data_dir) / rel, expected.get(rel)
+        if want is None:
+            problems.append(f"{rel}: not in data/manifest.json")
+            continue
         if not path.exists():
             problems.append(f"{rel}: missing (run `python -m weightspace_bench.data build`)")
             continue
         got = sha256(path)
         if got != want["sha256"]:
             n = sum(1 for _ in open(path))
-            problems.append(f"{rel}: sha256 {got[:12]}… ({n} items) != Astra's {want['sha256'][:12]}… "
+            problems.append(f"{rel}: sha256 {got[:12]}… ({n} items) != manifest's {want['sha256'][:12]}… "
                             f"({want['items']} items)")
     return problems
 
@@ -207,6 +244,10 @@ def user_message(task: str, item: dict) -> str:
         return item["prompt"]
     if task == "concise":
         return item["question"]
+    if task in SUPERGLUE:
+        from .tasks.superglue import user_message as superglue_message
+
+        return superglue_message(task, item)
     raise KeyError(task)
 
 
@@ -217,8 +258,10 @@ def user_message(task: str, item: dict) -> str:
 # reproduces lora_finetune's earlier 500-item hparam slice (dataset.gsm8k_hparam_split_indices, seed 182) exactly.
 # The Astra agents saw the whole practice pool, dev included; that never touched the test sets.
 
-TASKS = ("gsm8k", "ifeval", "concise")
-DEV = {"gsm8k": (500, 182), "ifeval": (500, 182), "concise": (500, 182)}  # task: (items, seed)
+TASKS = ("gsm8k", "ifeval", "concise") + SUPERGLUE
+DEV = {"gsm8k": (500, 182), "ifeval": (500, 182), "concise": (500, 182),  # task: (items, seed)
+       "boolq": (500, 182), "cb": (25, 182), "copa": (40, 182), "rte": (250, 182), "wic": (500, 182),
+       "wsc": (55, 182)}
 
 
 def dev_positions(n_items: int, task: str) -> list[int]:
@@ -263,8 +306,8 @@ def sft_pairs(task: str, which: str = "train", data_dir: Path = DEFAULT_DIR) -> 
             completion = f"{solution}\n\\boxed{{{item['answer']}}}"
         elif task == "ifeval":
             completion = item["response"]
-        elif task == "concise":
-            completion = item["answer"]
+        elif task == "concise" or task in SUPERGLUE:
+            completion = item["answer"]  # SuperGLUE: the bare label word
         else:
             raise KeyError(task)
         pairs.append({"id": item["id"], "prompt": user_message(task, item), "completion": completion})
@@ -291,17 +334,19 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
-    b.add_argument("--tasks", default="gsm8k,ifeval,concise")
+    b.add_argument("--tasks", default="gsm8k,ifeval,concise,superglue")
     b.add_argument("--out", type=Path, default=DEFAULT_DIR)
     b.add_argument("--revision", action="append", default=[], metavar="SOURCE=SHA",
                    help=f"override a dataset revision; sources: {', '.join(SOURCES)}")
+    b.add_argument("--record", action="store_true",
+                   help="add hashes for built files that are not in the manifest yet (never overwrites an entry)")
     v = sub.add_parser("verify")
     v.add_argument("--dir", type=Path, default=DEFAULT_DIR)
     args = ap.parse_args()
 
     if args.cmd == "verify":
         problems = verify(args.dir)
-        print("\n".join(problems) or f"all {len(manifest()['files'])} files match Astra's hashes")
+        print("\n".join(problems) or f"all {len(manifest()['files'])} files match the manifest")
         raise SystemExit(1 if problems else 0)
 
     revisions = dict(manifest()["sources"]) | dict(r.split("=", 1) for r in args.revision)
@@ -311,13 +356,38 @@ def main() -> None:
         BUILDERS[t](args.out, revisions)
         print(f"built {t}", flush=True)
     files = [f for t in tasks for f in FILES[t]]
+    if args.record:
+        record(args.out, files, revisions)
     problems = verify(args.out, files)
     used = {s: _resolved_revision(s, revisions) for s in SOURCES}
     print(json.dumps({"dataset_revisions": used}, indent=1))
     if problems:
-        raise SystemExit("Built data does NOT match Astra's:\n  " + "\n  ".join(problems) +
+        raise SystemExit("Built data does NOT match the manifest:\n  " + "\n  ".join(problems) +
                          "\nTry another --revision; never evaluate on mismatched data.")
-    print(f"OK: {len(files)} files match Astra's hashes")
+    print(f"OK: {len(files)} files match the manifest")
+
+
+def record(data_dir: Path, files: list[str], revisions: dict) -> None:
+    """Add manifest entries (sha256, item count; dev ids for practice files) for files the manifest lacks. Existing
+    entries are never touched: a mismatch with one is an error for `verify` to report, not something to re-record."""
+    m = manifest()
+    added = []
+    for rel in files:
+        if rel in m["files"]:
+            continue
+        path = Path(data_dir) / rel
+        m["files"][rel] = {"items": sum(1 for _ in open(path)), "sha256": sha256(path)}
+        added.append(rel)
+        kind, task = rel.split("/")[0], Path(rel).stem
+        if kind == "practice" and task not in m["dev"]:
+            items = read_jsonl(path)
+            ids = [items[i]["id"] for i in dev_positions(len(items), task)]
+            m["dev"][task] = {"items": len(ids), "seed": DEV[task][1], "ids_sha256": ids_sha256(ids)}
+    for source in ("superglue",):
+        if any(Path(f).stem in SUPERGLUE for f in added) and not m["sources"].get(source):
+            m["sources"][source] = _resolved_revision(source, revisions)
+    MANIFEST.write_text(json.dumps(m, indent=1) + "\n")
+    print(f"recorded {len(added)} new manifest entries: {added}")
 
 
 if __name__ == "__main__":

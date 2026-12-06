@@ -2,17 +2,25 @@
 uses, split into "train" (what to train on) and "dev" (validation; never trained on). Nothing here downloads or
 filters datasets. Build the data once with `cd ../shared && uv run python -m weightspace_bench.data build`."""
 
-TASKS = ("gsm8k", "ifeval", "concise")
+def task_list(task):
+    """A config's `task:` as a list: one name (gsm8k) or several for a multi-task mixture ([boolq, cb, ...])."""
+    from weightspace_bench.data import TASKS
+
+    tasks = [task] if isinstance(task, str) else list(task)
+    unknown = [t for t in tasks if t not in TASKS]
+    if not tasks or unknown or len(set(tasks)) != len(tasks):
+        raise ValueError(f"task must be one or more distinct names from {TASKS}; got {task!r}")
+    return tasks
 
 
 def load_split(task, which):
-    """A datasets.Dataset of {"messages": [user, assistant]} for one split of a task's practice pool."""
+    """A datasets.Dataset of {"messages": [user, assistant]} for one split of one task's practice pool, or the
+    concatenation over several tasks (their natural sizes; the trainer shuffles)."""
     from datasets import Dataset
     from weightspace_bench.data import chat_pairs
 
-    if task not in TASKS:
-        raise ValueError(f"task must be one of {TASKS}; got {task!r}")
-    return Dataset.from_list([{"messages": pair["messages"]} for pair in chat_pairs(task, which)])
+    rows = [{"messages": pair["messages"]} for t in task_list(task) for pair in chat_pairs(t, which)]
+    return Dataset.from_list(rows)
 
 
 def to_prompt_completion(example, tokenizer):

@@ -43,6 +43,36 @@ EVAL_SETS = {
 EVAL_SETS |= {f"{t}_dev": EvalSet(f"{t}_dev", t, EVAL_SETS[t].samples, EVAL_SETS[t].max_tokens, dev=True)
               for t in ("gsm8k", "ifeval", "concise")}
 
+# SuperGLUE classification tasks (tasks/superglue.py): held-out = the official validation split, 4 samples, <=256
+# tokens; plus a dev set each. Not part of the Astra study, but scored with the identical engine and sampling.
+SUPERGLUE = ("boolq", "cb", "copa", "rte", "wic", "wsc")
+EVAL_SETS |= {t: EvalSet(t, t, samples=4, max_tokens=256) for t in SUPERGLUE}
+EVAL_SETS |= {f"{t}_dev": EvalSet(f"{t}_dev", t, samples=4, max_tokens=256, dev=True) for t in SUPERGLUE}
+
+# --sets names that stand for several sets
+SET_GROUPS = {"superglue": list(SUPERGLUE), "superglue_dev": [f"{t}_dev" for t in SUPERGLUE]}
+
+
+def expand_sets(names: str | list[str]) -> list[str]:
+    """Comma-separated or listed set names, with groups (superglue, superglue_dev) expanded, order kept."""
+    names = [n for n in (names.split(",") if isinstance(names, str) else names) if n]
+    out = []
+    for name in names:
+        for s in SET_GROUPS.get(name, [name]):
+            if s not in out:
+                out.append(s)
+    unknown = [s for s in out if s not in EVAL_SETS]
+    if unknown:
+        raise ValueError(f"unknown sets {unknown}; known: {list(EVAL_SETS)} and groups {list(SET_GROUPS)}")
+    return out
+
+
+def superglue_average(scores: dict[str, float], dev: bool = False) -> float | None:
+    """Macro average of per-task accuracy over the six SuperGLUE sets (held-out, or their _dev sets); None unless
+    all six are present."""
+    names = SET_GROUPS["superglue_dev" if dev else "superglue"]
+    return sum(scores[n] for n in names) / len(names) if all(n in scores for n in names) else None
+
 MAX_CONCISE_TOKENS = 32
 
 

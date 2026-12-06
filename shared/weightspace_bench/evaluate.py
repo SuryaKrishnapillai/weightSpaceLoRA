@@ -6,7 +6,7 @@
     uv run modal run -m weightspace_bench.evaluate --checkpoint full:kavish-mezo-results/<run>/step-0001000/model
     uv run modal run -m weightspace_bench.evaluate --checkpoint astra:/path/to/edits/<hash>/edited.safetensors
     options: --sets gsm8k,ifeval,smoltalk,concise (held-out; the default) or gsm8k_dev,ifeval_dev,concise_dev
-             (validation, for tuning)   --out <name>   --limit N (first N items; smoke tests only)
+             (validation, for tuning); groups: superglue (boolq,cb,copa,rte,wic,wsc), superglue_dev   --out <name>   --limit N (first N items; smoke tests only)
 
 Generation follows astra_weight_edits/sandbox/lora_lab/fwd_server.py (sample, final_eval) and engines.py: the same
 image pins (CUDA 13.0.3, vLLM 0.33.0, transformers <5.21, the IFEval grader commit), the model snapshot at the
@@ -227,10 +227,12 @@ def main(checkpoint: str = "base", sets: str = "gsm8k,ifeval,smoltalk,concise", 
     from . import data
     from .tasks import get_task
 
-    set_names = [s for s in sets.split(",") if s]
-    unknown = sorted(set(set_names) - set(EVAL_SETS))
-    if unknown:
-        raise SystemExit(f"unknown sets {unknown}; known: {list(EVAL_SETS)}")
+    from .protocol import expand_sets, superglue_average
+
+    try:
+        set_names = expand_sets(sets)
+    except ValueError as error:
+        raise SystemExit(str(error))
     problems = data.verify(files=[f"practice/{EVAL_SETS[s].task}.jsonl" if EVAL_SETS[s].dev else f"test/{s}.jsonl"
                                   for s in set_names])
     if problems:
@@ -264,4 +266,8 @@ def main(checkpoint: str = "base", sets: str = "gsm8k,ifeval,smoltalk,concise", 
                 line += (f"   change vs base {p[f'delta_{primary}']:+.2f} ± "
                          f"{1.96 * p[f'delta_{primary}_se']:.2f} pp (95%)")
             print(line)
+        scores = {n: r["summary"]["accuracy"] for n, r in results.items()}
+        for dev in (False, True):
+            if (avg := superglue_average(scores, dev)) is not None:
+                print(f"  SuperGLUE{' dev' if dev else ''} macro average {100 * avg:6.2f}%")
         print(f"  wrote {local_dir}")

@@ -17,6 +17,8 @@ sys.path.insert(0, str(ASTRA))
 from lora_lab import profiles  # noqa: E402
 from lora_lab.tasks import get_task as astra_get_task  # noqa: E402
 
+# The sets that come from the Astra study; SuperGLUE (tests/test_superglue.py) has no Astra counterpart.
+ASTRA_SETS = ["gsm8k", "ifeval", "smoltalk", "concise"]
 needs_data = pytest.mark.skipif(bool(data.verify()), reason="run `python -m weightspace_bench.data build` first")
 
 
@@ -49,7 +51,7 @@ def test_stable_seed_matches_fwd_server():
             assert protocol.stable_seed(key, sample, 3) == astra_seed(key, sample, 3)
 
 
-@pytest.mark.parametrize("set_name", [s for s, c in protocol.EVAL_SETS.items() if not c.dev])
+@pytest.mark.parametrize("set_name", ASTRA_SETS)
 def test_task_cards_match(set_name):
     card = protocol.EVAL_SETS[set_name]
     astra = astra_get_task(card.task, protocol.MAX_CONCISE_TOKENS)
@@ -101,7 +103,7 @@ def test_concise_grader_and_prompt_match():
 @needs_data
 def test_heldout_ids_match_astra():
     ids_dir = ASTRA.parent / "analysis" / "data" / "heldout_ids"
-    for set_name in [s for s, c in protocol.EVAL_SETS.items() if not c.dev]:
+    for set_name in ASTRA_SETS:
         expected = (ids_dir / f"{set_name}.txt").read_text().split()
         assert [r["id"] for r in data.load(f"test/{set_name}.jsonl")] == expected
 

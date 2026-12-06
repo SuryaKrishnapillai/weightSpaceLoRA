@@ -21,7 +21,9 @@ if modal.is_local():  # refuse to deploy an image built from missing or modified
     sys.path.insert(0, str(SHARED))
     from weightspace_bench.data import verify
 
-    _problems = verify(files=[f"practice/{t}.jsonl" for t in ("gsm8k", "ifeval", "concise")])
+    from weightspace_bench.data import TASKS as _TASKS
+
+    _problems = verify(files=[f"practice/{t}.jsonl" for t in _TASKS])
     if _problems:
         raise SystemExit("shared training data is not ready (cd ../shared && uv run python -m "
                          "weightspace_bench.data build):\n  " + "\n  ".join(_problems))
@@ -47,7 +49,7 @@ def train(config, run_id, resume_from_checkpoint=""):
     from peft import LoraConfig
     from transformers import AutoModelForCausalLM, AutoTokenizer, TrainerCallback, set_seed
     from trl import SFTConfig, SFTTrainer
-    from dataset import load_split, to_prompt_completion
+    from dataset import load_split, task_list, to_prompt_completion
     from weightspace_bench.data import manifest as data_manifest
 
     run_dir = Path(MOUNT) / "runs" / run_id
@@ -457,8 +459,8 @@ def train(config, run_id, resume_from_checkpoint=""):
     shared_data = data_manifest()
     (run_dir / "run_metadata.json").write_text(json.dumps({"run_id": run_id, "model": config["model"],
         "task": task, "train_split": "train",
-        "practice_sha256": shared_data["files"][f"practice/{task}.jsonl"]["sha256"],
-        "dev_split": shared_data["dev"][task],
+        "practice_sha256": {t: shared_data["files"][f"practice/{t}.jsonl"]["sha256"] for t in task_list(task)},
+        "dev_split": {t: shared_data["dev"][t] for t in task_list(task)},
         "train_examples_before_limit": train_examples_before_limit,
         "train_examples": len(ds),
         "optimizer": config["optim"],

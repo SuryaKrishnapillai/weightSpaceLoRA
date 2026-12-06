@@ -29,6 +29,31 @@ Output goes to `data/local/`, which is gitignored.
 | `test/smoltalk.jsonl` | 1,766 | SmolTalk smol-constraints test (2nd instruction-following held-out set) |
 | `test/concise.jsonl` | 1,000 | TriviaQA validation sample |
 
+### SuperGLUE (classification)
+
+The data covers BoolQ, CB, COPA, RTE, WiC and WSC, from `aps/super_glue` at a pinned revision. Practice is each
+task's train split; held-out is its official validation split, because test labels are hidden. One BoolQ train row
+that duplicated a held-out prompt was dropped. These files have no Astra reference: their fingerprints were recorded
+once with `data build --tasks superglue --record`, which only ever adds manifest entries and never overwrites one.
+
+| Task | Practice (train + dev) | Dev | Held out | Answer words |
+|---|---:|---:|---:|---|
+| boolq | 9,426 | 500 | 3,270 | yes / no |
+| cb | 250 | 25 | 56 | entailment / contradiction / neutral |
+| copa | 400 | 40 | 100 | A / B |
+| rte | 2,490 | 250 | 277 | yes / no |
+| wic | 5,428 | 500 | 638 | yes / no |
+| wsc | 554 | 55 | 104 | yes / no |
+
+**Scoring:**
+- **Prompt:** each prompt ends with an explicit instruction, such as "Answer with one word: yes or no."
+- **Grader:** it takes the last answer word in the response.
+- **Protocol:** the same sampling as every other set, 4 samples per item, at most 256 tokens.
+- **Accuracy only:** we report plain accuracy for every task, including CB (whose official metric also uses F1).
+- **Evaluator sets:** `--sets superglue` (held-out) or `superglue_dev`; the output includes the macro average.
+- **Training a mixture:** in LoRA configs, `task:` can be a list, e.g. `[boolq, cb, copa, rte, wic, wsc]`
+  (`lora_finetune/configs/train/superglue_small.yaml`).
+
 ### Train / dev split (validation)
 
 Each practice pool has one fixed validation slice, `dev`: 500 items per task, seed 182, with its ids fingerprinted in
