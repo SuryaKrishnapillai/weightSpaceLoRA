@@ -57,6 +57,7 @@ def main() -> None:
     ap.add_argument("--checkpoint", default="")
     ap.add_argument("--sets", default="gsm8k,ifeval,smoltalk,concise")
     ap.add_argument("--fetch", nargs="*", metavar="OUT")
+    ap.add_argument("--limit", type=int, default=0, help="first N items of each set (smoke tests); never cached as base")
     args = ap.parse_args()
     try:
         sets = expand_sets(args.sets)
@@ -73,9 +74,9 @@ def main() -> None:
             raise SystemExit("submit takes checkpoints already on a volume; use `modal run` to upload local ones")
     if len(ckpts) > 1 and any(c.kind != "peft" for c in ckpts):
         raise SystemExit("several checkpoints must all be peft:...")
-    outs = [out_name(c) for c in ckpts]
+    outs = [out_name(c) + (f"-limit{args.limit}" if args.limit else "") for c in ckpts]
     call = modal.Function.from_name("weightspace-bench-eval", "evaluate").spawn(
-        [vars(c) for c in ckpts], sets, None, outs)
+        [vars(c) for c in ckpts], sets, args.limit or None, outs)
     print(f"spawned {call.object_id} (1-hour timeout). When it finishes:")
     print(f"  uv run python -m weightspace_bench.submit --sets {args.sets} --fetch {' '.join(outs)}")
 

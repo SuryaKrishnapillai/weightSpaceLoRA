@@ -1,0 +1,197 @@
+{
+ "set": "cb",
+ "checkpoint": "peft:weightspace-lora-artifacts/runs/qwen3-06b-superglue-small-r01/trainer/checkpoint-75",
+ "protocol": {
+  "version": "astra-v1",
+  "model": "Qwen/Qwen3-0.6B",
+  "model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "enable_thinking": false,
+  "sampling": {
+   "temperature": 0.7,
+   "top_p": 0.8,
+   "top_k": 20,
+   "min_p": 0.0,
+   "presence_penalty": 0.0
+  },
+  "vllm": "0.33.0",
+  "engine": {
+   "dtype": "bfloat16",
+   "max_model_len": 16384,
+   "seed": 0,
+   "enable_prefix_caching": false,
+   "gpu_memory_utilization": 0.55
+  },
+  "eval_sets": {
+   "gsm8k": {
+    "name": "gsm8k",
+    "task": "gsm8k",
+    "samples": 4,
+    "max_tokens": 4096,
+    "dev": false
+   },
+   "ifeval": {
+    "name": "ifeval",
+    "task": "ifeval",
+    "samples": 8,
+    "max_tokens": 2048,
+    "dev": false
+   },
+   "smoltalk": {
+    "name": "smoltalk",
+    "task": "ifeval",
+    "samples": 8,
+    "max_tokens": 2048,
+    "dev": false
+   },
+   "concise": {
+    "name": "concise",
+    "task": "concise",
+    "samples": 1,
+    "max_tokens": 1024,
+    "dev": false
+   },
+   "gsm8k_dev": {
+    "name": "gsm8k_dev",
+    "task": "gsm8k",
+    "samples": 4,
+    "max_tokens": 4096,
+    "dev": true
+   },
+   "ifeval_dev": {
+    "name": "ifeval_dev",
+    "task": "ifeval",
+    "samples": 8,
+    "max_tokens": 2048,
+    "dev": true
+   },
+   "concise_dev": {
+    "name": "concise_dev",
+    "task": "concise",
+    "samples": 1,
+    "max_tokens": 1024,
+    "dev": true
+   },
+   "boolq": {
+    "name": "boolq",
+    "task": "boolq",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "cb": {
+    "name": "cb",
+    "task": "cb",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "copa": {
+    "name": "copa",
+    "task": "copa",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "rte": {
+    "name": "rte",
+    "task": "rte",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "wic": {
+    "name": "wic",
+    "task": "wic",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "wsc": {
+    "name": "wsc",
+    "task": "wsc",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "boolq_dev": {
+    "name": "boolq_dev",
+    "task": "boolq",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "cb_dev": {
+    "name": "cb_dev",
+    "task": "cb",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "copa_dev": {
+    "name": "copa_dev",
+    "task": "copa",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "rte_dev": {
+    "name": "rte_dev",
+    "task": "rte",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "wic_dev": {
+    "name": "wic_dev",
+    "task": "wic",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "wsc_dev": {
+    "name": "wsc_dev",
+    "task": "wsc",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   }
+  },
+  "max_concise_tokens": 32,
+  "seed": "sha256(f'{item_id}/{sample}')[:8] as int"
+ },
+ "data_sha256": "1b0bb17abf3e1e6a5284e6eafcc67b2f2b308bccb6fd1fcfad98c6cb0c574645",
+ "items": 56,
+ "limit": null,
+ "summary": {
+  "generations": 224,
+  "graded": 224,
+  "mean_tokens": 4.0,
+  "median_tokens": 4.0,
+  "cut_share": 0.0,
+  "accuracy": 0.6473,
+  "failures": {
+   "wrong_answer": 79
+  }
+ },
+ "paired_vs_base": {
+  "items": 56,
+  "samples": 224,
+  "delta_accuracy": 35.27,
+  "delta_accuracy_se": 7.31,
+  "delta_n_tokens": 1.31,
+  "delta_n_tokens_se": 0.1,
+  "wrong_to_right": 93,
+  "right_to_wrong": 14,
+  "base": {
+   "generations": 224,
+   "graded": 224,
+   "mean_tokens": 2.7,
+   "median_tokens": 2.0,
+   "cut_share": 0.0,
+   "accuracy": 0.2946,
+   "failures": {
+    "wrong_answer": 158
+   }
+  }
+ }
+}

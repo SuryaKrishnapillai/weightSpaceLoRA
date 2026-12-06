@@ -54,6 +54,19 @@ once with `data build --tasks superglue --record`, which only ever adds manifest
 - **Training a mixture:** in LoRA configs, `task:` can be a list, e.g. `[boolq, cb, copa, rte, wic, wsc]`
   (`lora_finetune/configs/train/superglue_small.yaml`).
 
+### MMLU (forgetting check, evaluation only)
+
+`test/mmlu.jsonl` holds the full MMLU test split (`cais/mmlu`, all 57 subjects, 14,042 questions, pinned revision).
+Nothing trains on it, so it has no practice or dev split. Score any checkpoint with `--sets mmlu` to see how much
+general knowledge it kept; the paired change versus base is the forgetting number.
+
+- **Prompt:** the subject, question and options A–D, then "Answer with one letter: A, B, C, or D."
+- **Grader:** it reads the letter in order of explicitness: a bare letter, then "answer is X", then a line starting
+  "X." / "X)", then the last standalone capital letter. A sentence-initial "A cell…" is never read as an answer.
+- **Protocol:** 1 sample per question, at most 1,024 tokens (the model reasons before answering; 256 cut off 7.8% of
+  base answers), same engine and sampling as every other set.
+- **Per-subject:** summaries include accuracy by subject (`accuracy_by_source`).
+
 ### Train / dev split (validation)
 
 Each practice pool has one fixed validation slice, `dev`: 500 items per task, seed 182, with its ids fingerprinted in

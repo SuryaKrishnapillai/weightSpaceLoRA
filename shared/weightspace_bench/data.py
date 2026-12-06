@@ -1,6 +1,6 @@
 """Frozen datasets shared by every technique.
 
-    uv run python -m weightspace_bench.data build [--tasks gsm8k,ifeval,concise,superglue] [--out DIR]
+    uv run python -m weightspace_bench.data build [--tasks gsm8k,ifeval,concise,superglue,mmlu] [--out DIR]
     uv run python -m weightspace_bench.data verify [--dir DIR]
 
 `build` is a port of astra_weight_edits/scripts/build_data.py (same rows, same decontamination, same bytes) and fails
@@ -10,8 +10,8 @@ hashes were recorded once with `build --tasks superglue --record`, which only ev
 overwrites one. Files go to shared/data/local/ (gitignored):
 
     practice/<task>.jsonl   training / practice pool: what agents saw and what optimizers should train on
-    test/<set>.jsonl        held-out sets: gsm8k, ifeval, smoltalk, concise, and the six SuperGLUE validation
-                            splits (never train or tune on these)
+    test/<set>.jsonl        held-out sets: gsm8k, ifeval, smoltalk, concise, the six SuperGLUE validation
+                            splits, and mmlu (evaluation only) (never train or tune on these)
 
 Practice files keep Astra's ids, so a dev slice (e.g. for hyperparameter tuning) can be carved by id. `sft_pairs`
 turns a practice file into prompt/completion pairs in the exact prompt format the evaluator uses.
@@ -36,6 +36,7 @@ SOURCES = {
     "ifeval_like": ("argilla/ifeval-like-data", "filtered"),
     "triviaqa": ("mandarjoshi/trivia_qa", "rc.nocontext"),
     "superglue": ("aps/super_glue", None),  # one config per task: tasks.superglue.CONFIGS
+    "mmlu": ("cais/mmlu", "all"),
 }
 
 
@@ -191,12 +192,25 @@ def build_superglue(out: Path, revisions: dict) -> None:
         write_jsonl(out / "test" / f"{task}.jsonl", test)
 
 
+def build_mmlu(out: Path, revisions: dict) -> None:
+    """Evaluation only: the 14,042-question test split, in dataset order. source = subject, so summaries break
+    accuracy down by subject. No practice file: nothing trains on MMLU."""
+    from .tasks.mmlu import LETTERS
+
+    test = [{"id": f"mmlu_test_{i}", "source": r["subject"], "subject": r["subject"], "question": r["question"],
+             "choices": list(r["choices"]), "answer": LETTERS[int(r["answer"])]}
+            for i, r in enumerate(_load("mmlu", "test", revisions))]
+    write_jsonl(out / "test" / "mmlu.jsonl", test)
+
+
 SUPERGLUE = ("boolq", "cb", "copa", "rte", "wic", "wsc")
-BUILDERS = {"gsm8k": build_gsm8k, "ifeval": build_ifeval, "concise": build_concise, "superglue": build_superglue}
+BUILDERS = {"gsm8k": build_gsm8k, "ifeval": build_ifeval, "concise": build_concise, "superglue": build_superglue,
+            "mmlu": build_mmlu}
 FILES = {"gsm8k": ["practice/gsm8k.jsonl", "test/gsm8k.jsonl"],
          "ifeval": ["practice/ifeval.jsonl", "test/ifeval.jsonl", "test/smoltalk.jsonl"],
          "concise": ["practice/concise.jsonl", "test/concise.jsonl"],
-         "superglue": [f"{kind}/{t}.jsonl" for t in SUPERGLUE for kind in ("practice", "test")]}
+         "superglue": [f"{kind}/{t}.jsonl" for t in SUPERGLUE for kind in ("practice", "test")],
+         "mmlu": ["test/mmlu.jsonl"]}
 
 
 # --- manifest, loading ---------------------------------------------------------------------------------------------
@@ -248,6 +262,10 @@ def user_message(task: str, item: dict) -> str:
         from .tasks.superglue import user_message as superglue_message
 
         return superglue_message(task, item)
+    if task == "mmlu":
+        from .tasks.mmlu import user_message as mmlu_message
+
+        return mmlu_message(item)
     raise KeyError(task)
 
 
@@ -334,7 +352,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
-    b.add_argument("--tasks", default="gsm8k,ifeval,concise,superglue")
+    b.add_argument("--tasks", default="gsm8k,ifeval,concise,superglue,mmlu")
     b.add_argument("--out", type=Path, default=DEFAULT_DIR)
     b.add_argument("--revision", action="append", default=[], metavar="SOURCE=SHA",
                    help=f"override a dataset revision; sources: {', '.join(SOURCES)}")
@@ -383,8 +401,8 @@ def record(data_dir: Path, files: list[str], revisions: dict) -> None:
             items = read_jsonl(path)
             ids = [items[i]["id"] for i in dev_positions(len(items), task)]
             m["dev"][task] = {"items": len(ids), "seed": DEV[task][1], "ids_sha256": ids_sha256(ids)}
-    for source in ("superglue",):
-        if any(Path(f).stem in SUPERGLUE for f in added) and not m["sources"].get(source):
+    for source, stems in (("superglue", SUPERGLUE), ("mmlu", ("mmlu",))):
+        if any(Path(f).stem in stems for f in added) and not m["sources"].get(source):
             m["sources"][source] = _resolved_revision(source, revisions)
     MANIFEST.write_text(json.dumps(m, indent=1) + "\n")
     print(f"recorded {len(added)} new manifest entries: {added}")

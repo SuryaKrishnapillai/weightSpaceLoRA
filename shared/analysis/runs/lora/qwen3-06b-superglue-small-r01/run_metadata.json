@@ -1,0 +1,79 @@
+{
+  "run_id": "qwen3-06b-superglue-small-r01",
+  "model": "Qwen/Qwen3-0.6B",
+  "task": [
+    "boolq",
+    "cb",
+    "copa",
+    "rte",
+    "wic",
+    "wsc"
+  ],
+  "train_split": "train",
+  "practice_sha256": {
+    "boolq": "ce6bdac70789e71f454fd689fdd572ef286153727e1058bf1b5828315da71564",
+    "cb": "804dd636f23b52ab7c2d3f10956e770d25491cf4d3db12f8d537a48ad6c792d2",
+    "copa": "c34ce89d4483de563c4ce4fd57a05007db04bf9f55697714e8c5100282686a67",
+    "rte": "31ca6a238969a922a7e1d0b474aea01e231c857a188ed17337a8206910ab13a9",
+    "wic": "8701a766b9a5990c8e46a596fa520ca62ea5ab67604811aacbf72c575b3c8840",
+    "wsc": "93d83e4365a82feb4df0f200c8f6c77516164335ba09cc53da120a14e75f8b20"
+  },
+  "dev_split": {
+    "boolq": {
+      "items": 500,
+      "seed": 182,
+      "ids_sha256": "0186406784ada9968b9e93605f88f304264cf21c68ad9e49c864ea726f36573a"
+    },
+    "cb": {
+      "items": 25,
+      "seed": 182,
+      "ids_sha256": "99af37ce5f2ba55cdfc6ff1f37e4af7af2497ce6b7462eb08428c7c56a35745b"
+    },
+    "copa": {
+      "items": 40,
+      "seed": 182,
+      "ids_sha256": "3cd6576e12030dd2a7c6082697a9bf2dff4fe685b22ad31c0af2182b14112cda"
+    },
+    "rte": {
+      "items": 250,
+      "seed": 182,
+      "ids_sha256": "7d7d8c42e81f77e2780f0d3960156a646070effd6fa4c0c057fa3b8ec5fa0d4d"
+    },
+    "wic": {
+      "items": 500,
+      "seed": 182,
+      "ids_sha256": "f0d1ef728d6bafe3ff3ca930183bd55a10ea76c86becbda04d95f92c6ec040bb"
+    },
+    "wsc": {
+      "items": 55,
+      "seed": 182,
+      "ids_sha256": "40f4582ff73b7dbc0d57ee20249a9b7409343db791e3b3a08a3a152f01e0022e"
+    }
+  },
+  "train_examples_before_limit": 17178,
+  "train_examples": 17178,
+  "optimizer": "adamw_torch",
+  "finetuning_mode": "lora",
+  "package_versions": {
+    "torch": "2.15.0",
+    "transformers": "5.25.1",
+    "trl": "0.29.1",
+    "peft": "0.22.0",
+    "datasets": "3.6.0",
+    "accelerate": "1.16.0"
+  },
+  "cost_scope": "training function time with in-function validation evaluation time excluded",
+  "lora_diagnostics": null,
+  "parameter_diagnostics": null,
+  "completion_label_mask_diagnostics": null,
+  "initial_validation_metrics_before_training": {
+    "eval_loss": 0.8137415647506714,
+    "eval_model_preparation_time": 0.0219,
+    "eval_runtime": 11.9924,
+    "eval_samples_per_second": 114.239,
+    "eval_steps_per_second": 7.171,
+    "global_step": 0,
+    "training_updates_applied": 0
+  },
+  "training_eval_examples": 1370
+}

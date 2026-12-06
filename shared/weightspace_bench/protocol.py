@@ -49,6 +49,9 @@ SUPERGLUE = ("boolq", "cb", "copa", "rte", "wic", "wsc")
 EVAL_SETS |= {t: EvalSet(t, t, samples=4, max_tokens=256) for t in SUPERGLUE}
 EVAL_SETS |= {f"{t}_dev": EvalSet(f"{t}_dev", t, samples=4, max_tokens=256, dev=True) for t in SUPERGLUE}
 
+# MMLU (tasks/mmlu.py): evaluation-only knowledge guard for forgetting; 14,042 questions, 1 sample, <=1,024 tokens.
+EVAL_SETS["mmlu"] = EvalSet("mmlu", "mmlu", samples=1, max_tokens=1024)
+
 # --sets names that stand for several sets
 SET_GROUPS = {"superglue": list(SUPERGLUE), "superglue_dev": [f"{t}_dev" for t in SUPERGLUE]}
 

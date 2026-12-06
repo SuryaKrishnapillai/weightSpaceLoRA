@@ -80,9 +80,7 @@ def main():
         series = [(0, 100 * result(base, f"{task}_dev")["summary"]["accuracy"])]
         series += [(s, 100 * r["summary"]["accuracy"]) for s, o in ckpts if (r := result(o, f"{task}_dev"))]
         tx, ty = zip(*series)
-        axes[2].plot(tx, ty, color=COLORS[task], linewidth=2, label=task)
-        axes[2].annotate(task, (tx[-1], ty[-1]), xytext=(6, 0), textcoords="offset points", va="center",
-                         fontsize=8, color=INK)
+        axes[2].plot(tx, ty, color=COLORS[task], linewidth=2, label=task)  # 6 series: legend, no direct labels
     style(axes[2], "Dev accuracy per task", "% correct")
     axes[2].legend(frameon=False, fontsize=8, labelcolor=INK, ncol=2)
     for ax in axes:

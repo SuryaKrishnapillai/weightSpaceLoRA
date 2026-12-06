@@ -5,7 +5,8 @@
   "smoltalk": "5feaf2fd3ffca7c237fc38d1861bc30365d48ffa",
   "ifeval_like": "56505d1771e36fa5aa07aa9a1b39008fe60a8487",
   "triviaqa": "0f7faf33a3908546c6fd5b73a660e0f8ff173c2f",
-  "superglue": "3de24cf8022e94f4ee4b9d55a6f539891524d646"
+  "superglue": "3de24cf8022e94f4ee4b9d55a6f539891524d646",
+  "mmlu": "c30699e8356da336a370243923dbaf21066bb9fe"
  },
  "files": {
   "practice/gsm8k.jsonl": {
@@ -90,6 +91,10 @@
   "test/wsc.jsonl": {
    "items": 104,
    "sha256": "e99b4ee5994eeafb264ba433d6ab859a41ea589160b6e5a00de321f501d1366b"
+  },
+  "test/mmlu.jsonl": {
+   "items": 14042,
+   "sha256": "6ff500d93a9d1b465dfc9dee3ba36eff237f12810cf261be359156f8564f2190"
   }
  },
  "_sources_comment": "Hugging Face dataset revisions verified on 2026-12-03 to rebuild every file below byte-for-byte.",
