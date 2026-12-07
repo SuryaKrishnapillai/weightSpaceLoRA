@@ -195,7 +195,8 @@ def _ungz(blob: bytes) -> list[dict]:
     return [json.loads(line) for line in gzip.decompress(blob).decode().split("\n") if line.strip()]
 
 
-@app.function(image=image, gpu="H100!", cpu=4, memory=32768, volumes=volumes, timeout=2 * 60 * 60)
+@app.function(image=image, gpu="H100!", cpu=4, memory=32768, volumes=volumes, timeout=2 * 60 * 60,
+              max_containers=3)  # GPU budget: LoRA 4 + MeZO 3 + evaluator 3 = 10 H100s at most; extra calls queue
 def evaluate(specs: list[dict], sets: list[str], limit: int | None, outs: list[str]) -> dict:
     """Score one checkpoint, or several of one kind in one engine (PEFT: one LoRARequest each; full: weights swapped
     in turn), on each set: the engine starts once per call."""

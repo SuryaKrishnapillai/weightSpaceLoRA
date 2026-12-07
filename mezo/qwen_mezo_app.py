@@ -40,7 +40,7 @@ app = modal.App("qwen-mezo")
     cpu=(WORKER.cpu_cores, WORKER.cpu_cores),
     memory=(WORKER.memory_mib, WORKER.memory_mib),
     startup_timeout=WORKER.startup_seconds, scaledown_window=WORKER.scaledown_seconds,
-    timeout=WORKER.max_timeout_seconds, max_containers=8, retries=0,
+    timeout=WORKER.max_timeout_seconds, max_containers=3, retries=0,  # GPU budget: LoRA 4 + MeZO 3 + eval 3
     volumes={"/cache": cache, "/results": results},
 )
 def run_job(config: dict, run_id: str, worker_config: dict, version: dict | None = None):
