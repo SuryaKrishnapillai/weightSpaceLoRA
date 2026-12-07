@@ -44,7 +44,7 @@ wandb_secrets = [modal.Secret.from_name(
 
 @app.function(image=image, gpu="H100!", cpu=4, memory=16384,
               volumes={MOUNT: volume}, secrets=wandb_secrets, timeout=2 * 60 * 60,
-              max_containers=4)
+              max_containers=4)  # GPU budget: LoRA 4 + MeZO 3 + evaluator 3 = 10 H100s at most
 def train(config, run_id, resume_from_checkpoint=""):
     from datasets import Dataset
     import torch
