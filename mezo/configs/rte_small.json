@@ -1,0 +1,28 @@
+{
+  "model": {
+    "repo": "Qwen/Qwen3-0.6B",
+    "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+  },
+  "data": {
+    "task": "rte",
+    "fail_on_overlength": true
+  },
+  "training": {
+    "learning_rate": 0.0001,
+    "epsilon": 0.001,
+    "batch_size": 8,
+    "max_length": 1024,
+    "max_steps": null,
+    "epochs": 3,
+    "lora_rank": 8,
+    "lora_alpha": 16,
+    "target_modules": [
+      "q_proj",
+      "v_proj"
+    ]
+  },
+  "seed": 42,
+  "budget_usd": 1.0,
+  "eval_every_usd": 0.25,
+  "dev_loss": true
+}
