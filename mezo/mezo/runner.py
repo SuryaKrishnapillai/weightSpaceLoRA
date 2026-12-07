@@ -51,7 +51,7 @@ def execute(raw_config: dict, plan: dict, directory: str, commit, *, started: fl
         status("running")
         model, tokenizer = load_model(config.model, device)
         # Train on the shared "train" split; validation loss on the "dev" split, which is never trained on.
-        rows, manifest = prepare_completions(config.data, "train", tokenizer, seed=config.seed,
+        rows, manifest = prepare_completions(config.data, config.data.split, tokenizer, seed=config.seed,
                                              max_length=config.training.max_length, limit=config.data.limit)
         write_json(output / "training_data.json", manifest)
         if config.dev_loss:

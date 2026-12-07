@@ -30,7 +30,7 @@ def tokenize_completion(tokenizer, prompt: str, answer: str) -> Completion:
 
 def prepare_completions(config: DataConfig, split: str, tokenizer, *, seed: int,
                         max_length: int, limit: int | None = None) -> tuple[list[Completion], dict]:
-    """Tokenized prompt/completion pairs of one split ("train" or "dev") of the task's practice pool."""
+    """Tokenized prompt/completion pairs of one split ("train", "train1k" or "dev") of the task's practice pool."""
     pairs = shared.sft_pairs(config.task, split)
     if limit is not None:
         if limit > len(pairs):
@@ -55,7 +55,8 @@ def prepare_completions(config: DataConfig, split: str, tokenizer, *, seed: int,
     files = shared.manifest()["files"]
     return examples, {
         "task": config.task, "split": split, "practice_sha256": files[f"practice/{config.task}.jsonl"]["sha256"],
-        "dev_split": shared.manifest()["dev"][config.task], "kept_ids": kept, "overlength_ids": skipped,
+        "dev_split": shared.manifest()["dev"][config.task],
+        "train1k_split": shared.manifest()["train1k"][config.task] if split == "train1k" else None, "kept_ids": kept, "overlength_ids": skipped,
         "sha256": checksum.hexdigest(),
     }
 

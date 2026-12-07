@@ -79,6 +79,35 @@ def test_dev_split_rejects_a_changed_definition(monkeypatch):
         data.split("gsm8k", "dev")
 
 
+@needs_data
+@pytest.mark.parametrize("task", data.TASKS)
+def test_train1k_is_a_capped_subset_of_train_in_file_order(task):
+    train, sub = data.split(task, "train"), data.split(task, "train1k")
+    position = {r["id"]: i for i, r in enumerate(train)}
+    assert len(sub) == min(1000, len(train)) == data.manifest()["train1k"][task]["items"]
+    assert [position[r["id"]] for r in sub] == sorted(position[r["id"]] for r in sub)  # a subset, in file order
+    assert not {r["id"] for r in sub} & {r["id"] for r in data.split(task, "dev")}
+    assert [p["id"] for p in data.sft_pairs(task, "train1k")] == [r["id"] for r in sub]
+
+
+@needs_data
+def test_train1k_rejects_a_changed_definition(monkeypatch):
+    monkeypatch.setitem(data.TRAIN1K, "boolq", (1000, 0))
+    with pytest.raises(ValueError, match="train1k split changed"):
+        data.split("boolq", "train1k")
+
+
+@needs_data
+def test_record_train1k_never_overwrites(tmp_path, monkeypatch):
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(data.MANIFEST.read_text())
+    monkeypatch.setattr(data, "MANIFEST", manifest)
+    before = manifest.read_text()
+    monkeypatch.setitem(data.TRAIN1K, "boolq", (1000, 0))  # a changed definition must not be re-recorded
+    data.record_train1k(data.DEFAULT_DIR)
+    assert manifest.read_text() == before
+
+
 def test_dev_eval_sets_use_the_task_cards():
     from weightspace_bench.protocol import EVAL_SETS
 

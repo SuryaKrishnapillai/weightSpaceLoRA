@@ -48,15 +48,18 @@ class ModelConfig:
 
 @dataclass(frozen=True)
 class DataConfig:
-    """Which shared practice pool to train on (shared/weightspace_bench.data). Training always uses its "train"
-    split; the "dev" split is reserved for validation."""
+    """Which shared practice pool to train on (shared/weightspace_bench.data). Training uses its "train" split
+    or the pinned "train1k" subset; the "dev" split is reserved for validation."""
     task: str
+    split: str = "train"  # "train" (practice minus dev) or "train1k" (pinned subset, <= 1,000 items, shared by all)
     limit: int | None = None  # a seeded random subset of the train split, for smoke tests
     fail_on_overlength: bool = False
 
     def __post_init__(self):
         if self.task not in TASKS:
             raise ValueError(f"data.task must be one of {TASKS}")
+        if self.split not in ("train", "train1k"):
+            raise ValueError('data.split must be "train" or "train1k"')
         positive_int("data.limit", self.limit, optional=True)
 
 

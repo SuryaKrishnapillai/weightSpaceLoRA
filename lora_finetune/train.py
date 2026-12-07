@@ -152,10 +152,14 @@ def train(config, run_id, resume_from_checkpoint=""):
     model = AutoModelForCausalLM.from_pretrained(
         config["model"], revision=config.get("model_revision"), dtype=model_dtype,
         attn_implementation="sdpa")
-    # Train on the "train" split of the task's shared practice pool; validation loss uses its "dev" split, which is
-    # never trained on. Both are verified against shared/data/manifest.json when loaded.
+    # Train on the task's shared practice pool: `train_split: train` (default; practice minus dev) or `train1k` (the
+    # pinned subset, at most 1,000 items per task, that every technique shares). Validation loss uses the "dev"
+    # split, which is never trained on. All are verified against shared/data/manifest.json when loaded.
     task = config["task"]
-    ds = load_split(task, "train")
+    train_split = config.get("train_split", "train")
+    if train_split not in ("train", "train1k"):
+        raise ValueError(f'train_split must be "train" or "train1k"; got {train_split!r}')
+    ds = load_split(task, train_split)
     train_examples_before_limit = len(ds)
     train_limit = config.get("train_limit")
     if train_limit is not None and len(ds) > int(train_limit):
@@ -458,7 +462,8 @@ def train(config, run_id, resume_from_checkpoint=""):
             package_versions[package] = "not-installed"
     shared_data = data_manifest()
     (run_dir / "run_metadata.json").write_text(json.dumps({"run_id": run_id, "model": config["model"],
-        "task": task, "train_split": "train",
+        "task": task, "train_split": train_split,
+        "train1k_split": ({t: shared_data["train1k"][t] for t in task_list(task)} if train_split == "train1k" else None),
         "practice_sha256": {t: shared_data["files"][f"practice/{t}.jsonl"]["sha256"] for t in task_list(task)},
         "dev_split": {t: shared_data["dev"][t] for t in task_list(task)},
         "train_examples_before_limit": train_examples_before_limit,

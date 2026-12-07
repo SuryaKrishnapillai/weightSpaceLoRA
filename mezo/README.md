@@ -23,7 +23,9 @@ Zero-order (MeZO) fine-tuning of Qwen3-0.6B on Modal, with LoRA or full paramete
 The full-parameter settings follow the MeZO paper's full-parameter OPT grid.
 [MeZO paper, Table 16](https://papers.nips.cc/paper_files/paper/2023/file/a627810151be4d13f907ac898ff7e948-Paper-Conference.pdf#page=27)
 
-- **`data`:** `task` names a shared practice pool. Optional `limit` trains on a seeded subset, and
+- **`data`:** `task` names a shared practice pool. `split: "train1k"` trains on shared's pinned subset (at most
+  1,000 items per task, the same rows LoRA uses with that setting); the default is the full `train` split.
+  Optional `limit` trains on a seeded subset, and
   `fail_on_overlength` errors instead of skipping rows longer than `training.max_length`.
 - **Validation:** `dev_loss: true` (the default) records loss on the dev split at every checkpoint. `dev_limit` uses
   only the first N dev rows, for smoke tests.

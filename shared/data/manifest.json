@@ -145,5 +145,62 @@
    "ids_sha256": "40f4582ff73b7dbc0d57ee20249a9b7409343db791e3b3a08a3a152f01e0022e"
   }
  },
- "_dev_comment": "Validation slice of each practice pool (weightspace_bench.data.split). For GSM8K it equals lora_finetune's earlier 500-item hparam slice."
+ "_dev_comment": "Validation slice of each practice pool (weightspace_bench.data.split). For GSM8K it equals lora_finetune's earlier 500-item hparam slice.",
+ "train1k": {
+  "gsm8k": {
+   "items": 1000,
+   "cap": 1000,
+   "seed": 182,
+   "ids_sha256": "5e80fe25dfd94ae145003688f9f90234f242ae8cd816f205704862757b6fde87"
+  },
+  "ifeval": {
+   "items": 1000,
+   "cap": 1000,
+   "seed": 182,
+   "ids_sha256": "0646a0962a94f749fa74d0dc074974f854434177c33b6269ec6b090bb5bbb736"
+  },
+  "concise": {
+   "items": 1000,
+   "cap": 1000,
+   "seed": 182,
+   "ids_sha256": "a652f5dcb7fd41670e9bfe55bcf83439eff068dbbcf6978dda05061f518e97ce"
+  },
+  "boolq": {
+   "items": 1000,
+   "cap": 1000,
+   "seed": 182,
+   "ids_sha256": "06d76c8614f6e3ee4aa3e239e28fee223b2cfd880dbedb1ffdbf5d0eb0dfddfc"
+  },
+  "cb": {
+   "items": 225,
+   "cap": 1000,
+   "seed": 182,
+   "ids_sha256": "122bf2d44f66899cdb28fcca974b755e723748e553f13ecd0fe2fcfb8f4e233b"
+  },
+  "copa": {
+   "items": 360,
+   "cap": 1000,
+   "seed": 182,
+   "ids_sha256": "8ae9b8088690f72fc3df435a7834ce113b976ed751a3bad5a527f71bc69a444f"
+  },
+  "rte": {
+   "items": 1000,
+   "cap": 1000,
+   "seed": 182,
+   "ids_sha256": "d78c3e27854ab6bf400fa7da246c8f8f1e1de5e61c20f788d6a2ca3434027046"
+  },
+  "wic": {
+   "items": 1000,
+   "cap": 1000,
+   "seed": 182,
+   "ids_sha256": "8c170ee9b4e7eaaed519a1d13a4f08aae4f3a5969d51416d94676c3708a90172"
+  },
+  "wsc": {
+   "items": 499,
+   "cap": 1000,
+   "seed": 182,
+   "ids_sha256": "0e54db9207a7cbd49d05e06aacc9e5e9179280388d105c0d676652a1d1ae40a8"
+  }
+ },
+ "_train1k_comment": "Per task: the training subset split(task, 'train1k') returns: min(cap, len(train)) positions sampled with random.Random(seed) from the train split, in file order."
 }

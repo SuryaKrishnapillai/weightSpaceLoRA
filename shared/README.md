@@ -78,7 +78,7 @@ Each practice pool has one fixed validation slice, `dev`: 500 items per task, se
 | ifeval | 31,136 | 500 |
 | concise | 7,500 | 500 |
 
-- **`data.split(task, "train" | "dev" | "all")`** returns the verified items of one split.
+- **`data.split(task, "train" | "train1k" | "dev" | "all")`** returns the verified items of one split.
 - **`data.sft_pairs(task, which)` and `data.chat_pairs(task, which)`** return them as prompt/answer pairs in the
   evaluator's exact prompt format. Apply the chat template with `enable_thinking=False`. GSM8K answers end in
   `\boxed{answer}`.
@@ -87,6 +87,20 @@ Each practice pool has one fixed validation slice, `dev`: 500 items per task, se
 - **Tuning by accuracy:** use the evaluator's `gsm8k_dev`, `ifeval_dev` and `concise_dev` sets, which apply the
   same grading as the held-out sets.
 - **Astra:** its agents saw the whole practice pool, dev included. None of it touched `test/`.
+
+### Fixed training subset (`train1k`)
+
+For runs on a fixed training budget, `train1k` is a pinned subset of `train`: at most 1,000 items per task (the MeZO
+paper's budget), sampled once with seed 182 and returned in file order. Its ids are hashed in `data/manifest.json`,
+like `dev`, so every technique that uses it trains on the same rows.
+
+| | gsm8k | ifeval | concise | boolq | wic | rte | wsc | copa | cb |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| train1k | 1,000 | 1,000 | 1,000 | 1,000 | 1,000 | 1,000 | 499 | 360 | 225 |
+
+Tasks with fewer than 1,000 training items use all of them. The six SuperGLUE subsets total 4,084 items. Select it
+with `train_split: train1k` (LoRA) or `"data": {"split": "train1k"}` (MeZO). If a new task is added, pin its subset
+with `uv run python -m weightspace_bench.data record`, which never changes an existing entry.
 
 ## Protocol (`weightspace_bench/protocol.py`, version `astra-v1`)
 

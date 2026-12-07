@@ -2,6 +2,7 @@
 
     uv run python -m weightspace_bench.data build [--tasks gsm8k,ifeval,concise,superglue,mmlu] [--out DIR]
     uv run python -m weightspace_bench.data verify [--dir DIR]
+    uv run python -m weightspace_bench.data record [--dir DIR]   # pin new subset definitions (e.g. train1k)
 
 `build` is a port of astra_weight_edits/scripts/build_data.py (same rows, same decontamination, same bytes) and fails
 unless every file's sha256 equals the one in data/manifest.json, which holds the hashes Astra recorded in
@@ -289,14 +290,28 @@ def dev_positions(n_items: int, task: str) -> list[int]:
     return order[:size]
 
 
+# A fixed, capped training subset per task ("train1k"): min(1000, len(train)) items of the train split, sampled once
+# with random.Random(seed) over its positions and returned in file order. Every technique that trains on a capped
+# budget uses this same subset (the MeZO paper's protocol: 1,000 training examples per task), so runs differ only in
+# the optimizer. Its ids are pinned in the manifest like the dev split.
+TRAIN1K = {task: (1000, 182) for task in TASKS}  # task: (cap, seed)
+SPLITS = ("train", "train1k", "dev", "all")
+
+
+def train1k_positions(n_train: int, task: str) -> list[int]:
+    cap, seed = TRAIN1K[task]
+    return sorted(random.Random(seed).sample(range(n_train), min(cap, n_train)))
+
+
 def ids_sha256(ids: list[str]) -> str:
     return hashlib.sha256("\n".join(ids).encode()).hexdigest()
 
 
 def split(task: str, which: str, data_dir: Path = DEFAULT_DIR) -> list[dict]:
-    """Practice items of one split: "train" (practice minus dev, in file order), "dev" (in slice order) or "all"."""
-    if which not in ("train", "dev", "all"):
-        raise ValueError(f'split must be "train", "dev" or "all"; got {which!r}')
+    """Practice items of one split: "train" (practice minus dev, in file order), "train1k" (the pinned subset of
+    train capped at 1,000 items, in file order), "dev" (in slice order) or "all"."""
+    if which not in SPLITS:
+        raise ValueError(f"split must be one of {SPLITS}; got {which!r}")
     items = load(f"practice/{task}.jsonl", data_dir)
     if which == "all":
         return items
@@ -309,14 +324,25 @@ def split(task: str, which: str, data_dir: Path = DEFAULT_DIR) -> list[dict]:
     if which == "dev":
         return dev_items
     dev_set = set(dev)
-    return [r for i, r in enumerate(items) if i not in dev_set]
+    train = [r for i, r in enumerate(items) if i not in dev_set]
+    if which == "train":
+        return train
+    subset = [train[i] for i in train1k_positions(len(train), task)]
+    want = manifest().get("train1k", {}).get(task)
+    got = ids_sha256([r["id"] for r in subset])
+    if want is None:
+        raise ValueError(f"{task} train1k is not pinned in the manifest; run `python -m weightspace_bench.data record`")
+    if (len(subset), got) != (want["items"], want["ids_sha256"]):
+        raise ValueError(f"{task} train1k split changed: {len(subset)} items, ids {got[:12]}… != manifest")
+    return subset
 
 
 def sft_pairs(task: str, which: str = "train", data_dir: Path = DEFAULT_DIR) -> list[dict]:
     """Practice items as {"id", "prompt", "completion"} chat-turn strings, in the evaluator's prompt format: the
     prompt is the user message (apply the chat template with enable_thinking=False), the completion the reference
     answer (GSM8K: the reference solution without <<...>> annotations, ending in \\boxed{answer}).
-    which: "train" (default; what to train on), "dev" (validation loss / tuning) or "all"."""
+    which: "train" (default; what to train on), "train1k" (pinned subset of train, at most 1,000 items),
+    "dev" (validation loss / tuning) or "all"."""
     pairs = []
     for item in split(task, which, data_dir):
         if task == "gsm8k":
@@ -360,7 +386,17 @@ def main() -> None:
                    help="add hashes for built files that are not in the manifest yet (never overwrites an entry)")
     v = sub.add_parser("verify")
     v.add_argument("--dir", type=Path, default=DEFAULT_DIR)
+    r = sub.add_parser("record", help="pin subset definitions (train1k) missing from the manifest, from verified data")
+    r.add_argument("--dir", type=Path, default=DEFAULT_DIR)
     args = ap.parse_args()
+
+    if args.cmd == "record":
+        problems = verify(args.dir)
+        if problems:
+            raise SystemExit("Local data does not match the manifest; rebuild before recording:\n  " +
+                             "\n  ".join(problems))
+        record_train1k(args.dir)
+        return
 
     if args.cmd == "verify":
         problems = verify(args.dir)
@@ -406,6 +442,29 @@ def record(data_dir: Path, files: list[str], revisions: dict) -> None:
             m["sources"][source] = _resolved_revision(source, revisions)
     MANIFEST.write_text(json.dumps(m, indent=1) + "\n")
     print(f"recorded {len(added)} new manifest entries: {added}")
+    record_train1k(data_dir)
+
+
+def record_train1k(data_dir: Path) -> None:
+    """Pin the train1k ids of every task whose practice file is present and whose subset isn't pinned yet. Existing
+    entries are never touched."""
+    m = manifest()
+    pinned = m.setdefault("train1k", {})
+    m.setdefault("_train1k_comment", "Per task: the training subset split(task, 'train1k') returns: min(cap, "
+                 "len(train)) positions sampled with random.Random(seed) from the train split, in file order.")
+    added = []
+    for task in TASKS:
+        if task in pinned or task not in m["dev"] or not (Path(data_dir) / f"practice/{task}.jsonl").exists():
+            continue
+        items = read_jsonl(Path(data_dir) / f"practice/{task}.jsonl")
+        dev = set(dev_positions(len(items), task))
+        train = [r for i, r in enumerate(items) if i not in dev]
+        ids = [train[i]["id"] for i in train1k_positions(len(train), task)]
+        pinned[task] = {"items": len(ids), "cap": TRAIN1K[task][0], "seed": TRAIN1K[task][1],
+                        "ids_sha256": ids_sha256(ids)}
+        added.append(f"{task} ({len(ids)})")
+    MANIFEST.write_text(json.dumps(m, indent=1) + "\n")
+    print(f"pinned train1k for {len(added)} tasks: {', '.join(added) or 'none new'}")
 
 
 if __name__ == "__main__":

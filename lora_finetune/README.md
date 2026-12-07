@@ -34,6 +34,8 @@ Each config names its data with `task:` (`gsm8k`, `ifeval` or `concise`). Rows, 
 all come from `shared/`.
 - **Validation loss:** `diagnostic_eval_validation: true` computes loss on the dev split every
   `diagnostic_eval_steps` (and at start with `diagnostic_eval_at_start`). Dev items are never trained on.
+- **Fixed training subset:** `train_split: train1k` trains on shared's pinned subset (at most 1,000 items per task),
+  the same rows MeZO uses with that setting. `configs/train/superglue_1k.yaml` uses it for all six SuperGLUE tasks.
 - **Subsampling:** `train_limit: N` trains on a seeded random N of the train split.
 - **GSM8K dev split:** it's the same 500 items as the earlier `dataset_hparam_validation_size: 500` slice (seed 182),
   so tuning results from that slice still hold.
