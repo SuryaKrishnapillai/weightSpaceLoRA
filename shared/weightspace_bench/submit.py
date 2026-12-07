@@ -12,7 +12,6 @@ function's 2-hour timeout) regardless; results land on the weightspace-eval-resu
 
 import argparse
 import re
-import subprocess
 from pathlib import Path
 
 from .checkpoints import RESULTS_VOLUME, check_local, parse
@@ -29,17 +28,23 @@ def out_name(ckpt) -> str:
 
 def fetch(outs: list[str], sets: list[str]) -> None:
     import json
+    import modal
 
     from .protocol import superglue_average
 
+    results_volume = modal.Volume.from_name(RESULTS_VOLUME)
     for out in outs:
         for set_name in sets:
             for suffix in (".json", ".jsonl.gz"):
                 local = ROOT / "results" / out / f"{set_name}{suffix}"
                 local.parent.mkdir(parents=True, exist_ok=True)
-                done = subprocess.run(["modal", "volume", "get", "--force", RESULTS_VOLUME,
-                                       f"runs/{out}/{set_name}{suffix}", str(local)], capture_output=True, text=True)
-                print(f"{'ok     ' if done.returncode == 0 else 'missing'} {out}/{set_name}{suffix}")
+                remote = f"runs/{out}/{set_name}{suffix}"
+                try:
+                    local.write_bytes(b"".join(results_volume.read_file(remote)))
+                except modal.exception.NotFoundError:
+                    print(f"missing {out}/{set_name}{suffix}")
+                else:
+                    print(f"ok      {out}/{set_name}{suffix}")
         scores = {}
         for set_name in sets:
             path = ROOT / "results" / out / f"{set_name}.json"

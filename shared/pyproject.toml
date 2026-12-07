@@ -10,7 +10,7 @@ dependencies = [
     "langdetect==1.0.9",
     "nltk==3.10.4",
     "immutabledict",
-    "modal>=1.5.2,<1.6",
+    "modal>=1.6.4,<2",
 ]
 
 [dependency-groups]

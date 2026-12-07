@@ -13,6 +13,7 @@ runs training on H100s and stores checkpoints and generated RFT data in the `wei
 
 ```bash
 (cd ../shared && uv sync && uv run python -m weightspace_bench.data build)   # once; hash-checked
+(cd ../shared && uv run modal deploy --env main -m weightspace_bench.evaluate) # once; required for automatic dev scoring
 uv sync
 uv run modal setup
 export WANDB_API_KEY='your-wandb-api-key'

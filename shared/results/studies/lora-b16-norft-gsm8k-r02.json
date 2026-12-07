@@ -1,0 +1,365 @@
+{
+ "study": "lora-b16-norft-gsm8k-r02",
+ "task": "gsm8k",
+ "dev_set": "gsm8k_dev",
+ "runs": [
+  "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02",
+  "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02",
+  "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02"
+ ],
+ "candidates": [
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-125",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr3e-05-b16-norft-v1-r02_trainer_checkpoint-125",
+   "step": 125,
+   "adaptation_usd": 0.062395,
+   "worker_usd": 0.116248,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.4465,
+    "se": 0.0174,
+    "mean_tokens": 142.7,
+    "cut_share": 0.0135,
+    "failures": {
+     "cut_at_max_tokens": 27,
+     "wrong_answer": 1080
+    },
+    "validation_usd": 0.3305
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-250",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr3e-05-b16-norft-v1-r02_trainer_checkpoint-250",
+   "step": 250,
+   "adaptation_usd": 0.112372,
+   "worker_usd": 0.175687,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.4885,
+    "se": 0.0179,
+    "mean_tokens": 133.4,
+    "cut_share": 0.011,
+    "failures": {
+     "cut_at_max_tokens": 22,
+     "wrong_answer": 1001
+    },
+    "validation_usd": 0.0504
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-500",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr3e-05-b16-norft-v1-r02_trainer_checkpoint-500",
+   "step": 500,
+   "adaptation_usd": 0.196749,
+   "worker_usd": 0.273362,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.496,
+    "se": 0.0179,
+    "mean_tokens": 130.2,
+    "cut_share": 0.01,
+    "failures": {
+     "cut_at_max_tokens": 20,
+     "wrong_answer": 988
+    },
+    "validation_usd": 0.0452
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-1000",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr3e-05-b16-norft-v1-r02_trainer_checkpoint-1000",
+   "step": 1000,
+   "adaptation_usd": 0.355802,
+   "worker_usd": 0.465079,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.5365,
+    "se": 0.0178,
+    "mean_tokens": 125.6,
+    "cut_share": 0.0075,
+    "failures": {
+     "cut_at_max_tokens": 15,
+     "wrong_answer": 912
+    },
+    "validation_usd": 0.0447
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-2000",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr3e-05-b16-norft-v1-r02_trainer_checkpoint-2000",
+   "step": 2000,
+   "adaptation_usd": 0.670428,
+   "worker_usd": 0.817968,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.5375,
+    "se": 0.0179,
+    "mean_tokens": 113.1,
+    "cut_share": 0.005,
+    "failures": {
+     "cut_at_max_tokens": 10,
+     "wrong_answer": 915
+    },
+    "validation_usd": 0.04
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-125",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr0.0001-b16-norft-v1-r02_trainer_checkpoint-125",
+   "step": 125,
+   "adaptation_usd": 0.073758,
+   "worker_usd": 0.13458,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.4705,
+    "se": 0.0176,
+    "mean_tokens": 154.7,
+    "cut_share": 0.017,
+    "failures": {
+     "cut_at_max_tokens": 34,
+     "wrong_answer": 1025
+    },
+    "validation_usd": 0.0608
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-250",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr0.0001-b16-norft-v1-r02_trainer_checkpoint-250",
+   "step": 250,
+   "adaptation_usd": 0.133405,
+   "worker_usd": 0.202573,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.4585,
+    "se": 0.0177,
+    "mean_tokens": 109.1,
+    "cut_share": 0.006,
+    "failures": {
+     "cut_at_max_tokens": 12,
+     "wrong_answer": 1071
+    },
+    "validation_usd": 0.0405
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-500",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr0.0001-b16-norft-v1-r02_trainer_checkpoint-500",
+   "step": 500,
+   "adaptation_usd": 0.240798,
+   "worker_usd": 0.324295,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.522,
+    "se": 0.0182,
+    "mean_tokens": 143.3,
+    "cut_share": 0.0125,
+    "failures": {
+     "cut_at_max_tokens": 25,
+     "wrong_answer": 931
+    },
+    "validation_usd": 0.0489
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-1000",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr0.0001-b16-norft-v1-r02_trainer_checkpoint-1000",
+   "step": 1000,
+   "adaptation_usd": 0.432861,
+   "worker_usd": 0.543896,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.525,
+    "se": 0.0178,
+    "mean_tokens": 110.3,
+    "cut_share": 0.004,
+    "failures": {
+     "cut_at_max_tokens": 8,
+     "wrong_answer": 942
+    },
+    "validation_usd": 0.0394
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-2000",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr0.0001-b16-norft-v1-r02_trainer_checkpoint-2000",
+   "step": 2000,
+   "adaptation_usd": 0.813974,
+   "worker_usd": 0.966986,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.5265,
+    "se": 0.0183,
+    "mean_tokens": 123.9,
+    "cut_share": 0.0075,
+    "failures": {
+     "cut_at_max_tokens": 15,
+     "wrong_answer": 932
+    },
+    "validation_usd": 0.0419
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-125",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr0.0003-b16-norft-v1-r02_trainer_checkpoint-125",
+   "step": 125,
+   "adaptation_usd": 0.067861,
+   "worker_usd": 0.128903,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.429,
+    "se": 0.0179,
+    "mean_tokens": 113.1,
+    "cut_share": 0.0075,
+    "failures": {
+     "cut_at_max_tokens": 15,
+     "wrong_answer": 1127
+    },
+    "validation_usd": 0.0404
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-250",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr0.0003-b16-norft-v1-r02_trainer_checkpoint-250",
+   "step": 250,
+   "adaptation_usd": 0.1247,
+   "worker_usd": 0.205938,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.4105,
+    "se": 0.0177,
+    "mean_tokens": 106.6,
+    "cut_share": 0.0075,
+    "failures": {
+     "cut_at_max_tokens": 15,
+     "wrong_answer": 1164
+    },
+    "validation_usd": 0.0408
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-500",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr0.0003-b16-norft-v1-r02_trainer_checkpoint-500",
+   "step": 500,
+   "adaptation_usd": 0.222211,
+   "worker_usd": 0.325075,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.477,
+    "se": 0.018,
+    "mean_tokens": 190.0,
+    "cut_share": 0.024,
+    "failures": {
+     "cut_at_max_tokens": 48,
+     "wrong_answer": 998
+    },
+    "validation_usd": 0.0605
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-1000",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr0.0003-b16-norft-v1-r02_trainer_checkpoint-1000",
+   "step": 1000,
+   "adaptation_usd": 0.401883,
+   "worker_usd": 0.543814,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.5105,
+    "se": 0.0187,
+    "mean_tokens": 104.0,
+    "cut_share": 0.003,
+    "failures": {
+     "cut_at_max_tokens": 6,
+     "wrong_answer": 973
+    },
+    "validation_usd": 0.0377
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-2000",
+   "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr0.0003-b16-norft-v1-r02_trainer_checkpoint-2000",
+   "step": 2000,
+   "adaptation_usd": 0.759247,
+   "worker_usd": 0.952622,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.526,
+    "se": 0.0188,
+    "mean_tokens": 99.5,
+    "cut_share": 0.0015,
+    "failures": {
+     "cut_at_max_tokens": 3,
+     "wrong_answer": 945
+    },
+    "validation_usd": 0.0368
+   }
+  }
+ ],
+ "dev_calls": [
+  {
+   "specs": [
+    "base"
+   ],
+   "call": "fc-01M995E7NGSSN39WAT7XJ0X6TG"
+  },
+  {
+   "specs": [
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-125",
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-250",
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-500",
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-1000",
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-2000",
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-125",
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-250",
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-500",
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-1000",
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-2000",
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-125",
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-250",
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-500",
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-1000",
+    "peft:weightspace-lora-runs/runs/gsm8k-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-2000"
+   ],
+   "call": "fc-01M995E7YRMD7C36CHJEXKBM4D"
+  }
+ ],
+ "cost": {
+  "training_steps_usd_all_runs": 2.2436,
+  "training_worker_usd_all_runs": 2.7376,
+  "validation_usd_all_checkpoints": 0.9585,
+  "checkpoints_without_validation_cost": 0
+ },
+ "selection": {
+  "rule": "max dev accuracy; ties -> earlier step",
+  "run": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02",
+  "step": 2000,
+  "spec": "peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-2000",
+  "out": "peft_weightspace-lora-runs_runs_gsm8k-lora-lr3e-05-b16-norft-v1-r02_trainer_checkpoint-2000",
+  "dev": {
+   "accuracy": 0.5375,
+   "se": 0.0179,
+   "mean_tokens": 113.1,
+   "cut_share": 0.005,
+   "failures": {
+    "cut_at_max_tokens": 10,
+    "wrong_answer": 915
+   },
+   "validation_usd": 0.04
+  },
+  "adaptation_usd": 0.670428
+ }
+}

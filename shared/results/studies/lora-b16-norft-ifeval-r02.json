@@ -1,0 +1,365 @@
+{
+ "study": "lora-b16-norft-ifeval-r02",
+ "task": "ifeval",
+ "dev_set": "ifeval_dev",
+ "runs": [
+  "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02",
+  "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02",
+  "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02"
+ ],
+ "candidates": [
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-125",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr3e-05-b16-norft-v1-r02_trainer_checkpoint-125",
+   "step": 125,
+   "adaptation_usd": 0.08406,
+   "worker_usd": 0.179346,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.5815,
+    "se": 0.0179,
+    "mean_tokens": 128.6,
+    "cut_share": 0.0025,
+    "failures": {
+     "cut_at_max_tokens": 5,
+     "instruction_not_followed": 832
+    },
+    "validation_usd": 0.3018
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-250",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr3e-05-b16-norft-v1-r02_trainer_checkpoint-250",
+   "step": 250,
+   "adaptation_usd": 0.153227,
+   "worker_usd": 0.266692,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.634,
+    "se": 0.0173,
+    "mean_tokens": 127.4,
+    "cut_share": 0.0025,
+    "failures": {
+     "cut_at_max_tokens": 3,
+     "instruction_not_followed": 729
+    },
+    "validation_usd": 0.0317
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-500",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr3e-05-b16-norft-v1-r02_trainer_checkpoint-500",
+   "step": 500,
+   "adaptation_usd": 0.293245,
+   "worker_usd": 0.430181,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.6695,
+    "se": 0.0172,
+    "mean_tokens": 129.9,
+    "cut_share": 0.003,
+    "failures": {
+     "cut_at_max_tokens": 4,
+     "instruction_not_followed": 657
+    },
+    "validation_usd": 0.0328
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-1000",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr3e-05-b16-norft-v1-r02_trainer_checkpoint-1000",
+   "step": 1000,
+   "adaptation_usd": 0.550606,
+   "worker_usd": 0.730882,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.7315,
+    "se": 0.016,
+    "mean_tokens": 143.7,
+    "cut_share": 0.0045,
+    "failures": {
+     "cut_at_max_tokens": 8,
+     "instruction_not_followed": 529
+    },
+    "validation_usd": 0.0349
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-2000",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr3e-05-b16-norft-v1-r02_trainer_checkpoint-2000",
+   "step": 2000,
+   "adaptation_usd": 1.045557,
+   "worker_usd": 1.303221,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.733,
+    "se": 0.016,
+    "mean_tokens": 130.1,
+    "cut_share": 0.0015,
+    "failures": {
+     "cut_at_max_tokens": 2,
+     "instruction_not_followed": 532
+    },
+    "validation_usd": 0.0334
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-125",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr0.0001-b16-norft-v1-r02_trainer_checkpoint-125",
+   "step": 125,
+   "adaptation_usd": 0.068015,
+   "worker_usd": 0.142342,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.6135,
+    "se": 0.0178,
+    "mean_tokens": 135.1,
+    "cut_share": 0.006,
+    "failures": {
+     "cut_at_max_tokens": 7,
+     "instruction_not_followed": 766
+    },
+    "validation_usd": 0.0344
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-250",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr0.0001-b16-norft-v1-r02_trainer_checkpoint-250",
+   "step": 250,
+   "adaptation_usd": 0.129934,
+   "worker_usd": 0.225678,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.6935,
+    "se": 0.0164,
+    "mean_tokens": 135.7,
+    "cut_share": 0.007,
+    "failures": {
+     "cut_at_max_tokens": 8,
+     "instruction_not_followed": 605
+    },
+    "validation_usd": 0.0335
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-500",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr0.0001-b16-norft-v1-r02_trainer_checkpoint-500",
+   "step": 500,
+   "adaptation_usd": 0.258685,
+   "worker_usd": 0.373943,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.705,
+    "se": 0.0164,
+    "mean_tokens": 125.3,
+    "cut_share": 0.001,
+    "failures": {
+     "cut_at_max_tokens": 2,
+     "instruction_not_followed": 588
+    },
+    "validation_usd": 0.0325
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-1000",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr0.0001-b16-norft-v1-r02_trainer_checkpoint-1000",
+   "step": 1000,
+   "adaptation_usd": 0.495042,
+   "worker_usd": 0.643322,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.779,
+    "se": 0.0143,
+    "mean_tokens": 139.6,
+    "cut_share": 0.003,
+    "failures": {
+     "cut_at_max_tokens": 4,
+     "instruction_not_followed": 438
+    },
+    "validation_usd": 0.0335
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-2000",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr0.0001-b16-norft-v1-r02_trainer_checkpoint-2000",
+   "step": 2000,
+   "adaptation_usd": 0.955111,
+   "worker_usd": 1.171744,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.7765,
+    "se": 0.0147,
+    "mean_tokens": 135.7,
+    "cut_share": 0.004,
+    "failures": {
+     "cut_at_max_tokens": 3,
+     "instruction_not_followed": 444
+    },
+    "validation_usd": 0.0304
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-125",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr0.0003-b16-norft-v1-r02_trainer_checkpoint-125",
+   "step": 125,
+   "adaptation_usd": 0.074175,
+   "worker_usd": 0.15554,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.5255,
+    "se": 0.0187,
+    "mean_tokens": 111.2,
+    "cut_share": 0.0055,
+    "failures": {
+     "cut_at_max_tokens": 10,
+     "instruction_not_followed": 939
+    },
+    "validation_usd": 0.0281
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-250",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr0.0003-b16-norft-v1-r02_trainer_checkpoint-250",
+   "step": 250,
+   "adaptation_usd": 0.142809,
+   "worker_usd": 0.242701,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.724,
+    "se": 0.0155,
+    "mean_tokens": 158.0,
+    "cut_share": 0.0135,
+    "failures": {
+     "cut_at_max_tokens": 19,
+     "instruction_not_followed": 533
+    },
+    "validation_usd": 0.0336
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-500",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr0.0003-b16-norft-v1-r02_trainer_checkpoint-500",
+   "step": 500,
+   "adaptation_usd": 0.282175,
+   "worker_usd": 0.404144,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.7145,
+    "se": 0.0162,
+    "mean_tokens": 135.0,
+    "cut_share": 0.007,
+    "failures": {
+     "cut_at_max_tokens": 7,
+     "instruction_not_followed": 564
+    },
+    "validation_usd": 0.0301
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-1000",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr0.0003-b16-norft-v1-r02_trainer_checkpoint-1000",
+   "step": 1000,
+   "adaptation_usd": 0.534993,
+   "worker_usd": 0.696633,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.768,
+    "se": 0.0148,
+    "mean_tokens": 139.7,
+    "cut_share": 0.0045,
+    "failures": {
+     "cut_at_max_tokens": 2,
+     "instruction_not_followed": 462
+    },
+    "validation_usd": 0.0313
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02",
+   "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-2000",
+   "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr0.0003-b16-norft-v1-r02_trainer_checkpoint-2000",
+   "step": 2000,
+   "adaptation_usd": 1.02556,
+   "worker_usd": 1.257167,
+   "run_worker_usd": null,
+   "dev": {
+    "accuracy": 0.816,
+    "se": 0.0131,
+    "mean_tokens": 137.8,
+    "cut_share": 0.006,
+    "failures": {
+     "cut_at_max_tokens": 9,
+     "instruction_not_followed": 359
+    },
+    "validation_usd": 0.0308
+   }
+  }
+ ],
+ "dev_calls": [
+  {
+   "specs": [
+    "base"
+   ],
+   "call": "fc-01M995G2GDCHRERE4GW3CAHNVE"
+  },
+  {
+   "specs": [
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-125",
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-250",
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-500",
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-1000",
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr3e-05-b16-norft-v1-r02/trainer/checkpoint-2000",
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-125",
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-250",
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-500",
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-1000",
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0001-b16-norft-v1-r02/trainer/checkpoint-2000",
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-125",
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-250",
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-500",
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-1000",
+    "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-2000"
+   ],
+   "call": "fc-01M995G2SAGDG6GZE8N4ZKRYCJ"
+  }
+ ],
+ "cost": {
+  "training_steps_usd_all_runs": 3.0262,
+  "training_worker_usd_all_runs": 3.7321,
+  "validation_usd_all_checkpoints": 0.7528,
+  "checkpoints_without_validation_cost": 0
+ },
+ "selection": {
+  "rule": "max dev accuracy; ties -> earlier step",
+  "run": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02",
+  "step": 2000,
+  "spec": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-2000",
+  "out": "peft_weightspace-lora-runs_runs_ifeval-lora-lr0.0003-b16-norft-v1-r02_trainer_checkpoint-2000",
+  "dev": {
+   "accuracy": 0.816,
+   "se": 0.0131,
+   "mean_tokens": 137.8,
+   "cut_share": 0.006,
+   "failures": {
+    "cut_at_max_tokens": 9,
+    "instruction_not_followed": 359
+   },
+   "validation_usd": 0.0308
+  },
+  "adaptation_usd": 1.02556
+ }
+}
