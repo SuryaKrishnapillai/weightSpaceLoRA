@@ -271,7 +271,7 @@ def user_message(task: str, item: dict) -> str:
 
 
 # --- train / dev split of each practice pool ------------------------------------------------------------------------
-# One fixed validation ("dev") slice per task, for hyperparameter tuning and early stopping. Training uses
+# One fixed validation ("dev") slice per task, for hyperparameter tuning and checkpoint selection. Training uses
 # split="train" (practice minus dev), so dev is never trained on, and nobody needs the held-out test sets for tuning.
 # The slice is the first n positions of random.Random(seed).shuffle over the practice file's order. For GSM8K this
 # reproduces lora_finetune's earlier 500-item hparam slice (dataset.gsm8k_hparam_split_indices, seed 182) exactly.

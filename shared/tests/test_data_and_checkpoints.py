@@ -113,7 +113,8 @@ def test_dev_eval_sets_use_the_task_cards():
 
     for task in data.TASKS:
         card, dev = EVAL_SETS[task], EVAL_SETS[f"{task}_dev"]
-        assert dev.dev and (dev.task, dev.samples, dev.max_tokens) == (card.task, card.samples, card.max_tokens)
+        samples = 4 if task == "ifeval" else card.samples  # IFEval dev: 4 responses per prompt instead of 8
+        assert dev.dev and (dev.task, dev.samples, dev.max_tokens) == (card.task, samples, card.max_tokens)
 
 
 def test_record_cache_round_trips_unicode_line_separators():

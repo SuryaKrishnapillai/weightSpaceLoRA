@@ -1,46 +1,58 @@
-"""Submit a job to the persistent Modal training deployment from a local shell."""
+"""Submit LoRA training jobs to the deployed Modal app (`uv run modal deploy train.py` first).
+
+    uv run python launch_train.py --config configs/train/rte.yaml --sweep            # one run per learning_rates entry
+    uv run python launch_train.py --config configs/train/rte.yaml --learning-rate 1e-4
+
+Each job runs server-side (closing this terminal doesn't stop it) and is killed after --timeout-seconds (1 hour).
+Run IDs are <experiment_name>-lr<lr>[-<suffix>]; checkpoints land at
+weightspace-lora-artifacts/runs/<run id>/trainer/checkpoint-<step>.
+"""
 import argparse
-import time
-import uuid
 from pathlib import Path
 
 import modal
 import yaml
 
 
+def code_version() -> dict:
+    """The git commit the launch came from, and whether the working tree had uncommitted changes."""
+    import subprocess
+
+    def git(*args):
+        return subprocess.run(["git", *args], capture_output=True, text=True, cwd=Path(__file__).parent).stdout.strip()
+
+    return {"commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain"))}
+
+
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="configs/train/ifeval.yaml")
-    parser.add_argument("--run-id", default="")
-    parser.add_argument("--max-steps", type=int, default=-1)
-    wandb_group = parser.add_mutually_exclusive_group()
-    wandb_group.add_argument("--wandb", dest="wandb", action="store_true",
-                             help="Enable W&B logging (the default).")
-    wandb_group.add_argument("--no-wandb", dest="wandb", action="store_false",
-                             help="Disable W&B logging for this run.")
-    parser.set_defaults(wandb=True)
-    parser.add_argument("--resume-from-checkpoint", default="")
-    parser.add_argument("--timeout-seconds", type=int, default=24 * 60 * 60,
-                        help="Hard cap on the training call; Modal kills it after this long")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--config", required=True)
+    lr = parser.add_mutually_exclusive_group(required=True)
+    lr.add_argument("--learning-rate", type=float, help="train one run at this learning rate")
+    lr.add_argument("--sweep", action="store_true", help="train one run per entry of the config's learning_rates")
+    parser.add_argument("--suffix", default="", help="appended to run IDs, e.g. r02 for a repeat")
+    parser.add_argument("--wandb", action="store_true", help="log to W&B (off by default)")
+    parser.add_argument("--timeout-seconds", type=int, default=60 * 60,
+                        help="hard cap on each training call; Modal kills it after this long (default 1 hour)")
     args = parser.parse_args()
+    if args.timeout_seconds > 60 * 60:
+        raise SystemExit("no job may run longer than an hour")
 
     config = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
-    if args.max_steps > 0:
-        config["max_steps"] = args.max_steps
-    config["wandb_enabled"] = args.wandb
     if config.get("gpu") != "H100!":
         raise SystemExit("train.py requests H100!; update both the decorator and cost_rates to change GPU.")
-
-    run_id = args.run_id or (
-        f"{config['experiment_name']}-{config['experiment_version']}-"
-        f"{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}"
-    )
-    training_function = modal.Function.from_name("weightspace-lora-train", "train").with_options(
-        timeout=args.timeout_seconds)
-    call = training_function.spawn(config, run_id, args.resume_from_checkpoint)
-    print(f"Run ID: {run_id}")
-    print(f"Modal call ID: {call.object_id}")
-    print("Submitted to the deployed Modal app; it continues if this terminal exits.")
+    rates = config.pop("learning_rates") if args.sweep else [args.learning_rate]
+    config.pop("learning_rates", None)
+    version = code_version()
+    if version["dirty"]:
+        print("warning: uncommitted changes; run_metadata records the commit plus dirty=true")
+    function = modal.Function.from_name("weightspace-lora-train", "train").with_options(timeout=args.timeout_seconds)
+    for rate in rates:
+        run_config = {**config, "learning_rate": float(rate), "wandb_enabled": args.wandb, "code_version": version}
+        run_id = f"{config['experiment_name']}-lr{float(rate):g}" + (f"-{args.suffix}" if args.suffix else "")
+        call = function.spawn(run_config, run_id, "")
+        print(f"{run_id}  call {call.object_id}")
+    print("Submitted to the deployed Modal app; jobs continue if this terminal exits.")
 
 
 if __name__ == "__main__":

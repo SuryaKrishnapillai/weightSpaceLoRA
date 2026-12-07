@@ -103,17 +103,20 @@ class RunConfig:
     training: TrainingConfig
     budget_usd: float
     seed: int
-    eval_every_usd: float
-    dev_loss: bool = True  # validation loss on the task's shared dev split at every checkpoint
+    eval_steps: int  # dev-split loss every this many updates (and at step 0), for the curves
+    checkpoint_steps: list[int]  # save weights at these updates and at the last one; all are scored on dev after
+    dev_loss: bool = True  # validation loss on the task's shared dev split
     dev_limit: int | None = None  # first N dev items, for smoke tests
+    grid: list | None = None  # [[lr, eps], ...] the launcher's --sweep runs one full run per pair (ignored by a run)
 
     def __post_init__(self):
         positive("budget_usd", self.budget_usd)
         if type(self.seed) is not int or not 0 <= self.seed < 2**32:
             raise ValueError("seed must be an integer in [0, 2**32)")
-        positive("eval_every_usd", self.eval_every_usd)
-        if self.eval_every_usd >= self.budget_usd:
-            raise ValueError("eval_every_usd must be smaller than budget_usd")
+        positive_int("eval_steps", self.eval_steps)
+        if (not isinstance(self.checkpoint_steps, list) or not all(type(s) is int and s > 0 for s in self.checkpoint_steps)
+                or self.checkpoint_steps != sorted(set(self.checkpoint_steps))):
+            raise ValueError("checkpoint_steps must be a strictly increasing list of positive integers")
         if type(self.dev_loss) is not bool:
             raise ValueError("dev_loss must be a boolean")
         positive_int("dev_limit", self.dev_limit, optional=True)

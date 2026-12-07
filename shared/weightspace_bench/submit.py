@@ -72,8 +72,8 @@ def main() -> None:
         if ckpt.kind != "base" and ckpt.volume is None:
             check_local(ckpt)
             raise SystemExit("submit takes checkpoints already on a volume; use `modal run` to upload local ones")
-    if len(ckpts) > 1 and any(c.kind != "peft" for c in ckpts):
-        raise SystemExit("several checkpoints must all be peft:...")
+    if len(ckpts) > 1 and (len({c.kind for c in ckpts}) > 1 or ckpts[0].kind not in ("peft", "full")):
+        raise SystemExit("several checkpoints must all be peft:... or all full:...")
     outs = [out_name(c) + (f"-limit{args.limit}" if args.limit else "") for c in ckpts]
     call = modal.Function.from_name("weightspace-bench-eval", "evaluate").spawn(
         [vars(c) for c in ckpts], sets, args.limit or None, outs)

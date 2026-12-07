@@ -19,13 +19,15 @@ from mezo.training import Trainer, completion_batch, completion_loss
 
 
 def test_plan_charges_all_resources_and_reserves_overhead():
-    plan = WORKER.plan(0.30)
-    assert plan["usd_per_second"] == pytest.approx(0.00028372)
-    assert plan["timeout_seconds"] == 755
+    plan = WORKER.plan(1.0)
+    assert WORKER.gpu == "H100!"
+    assert plan["usd_per_second"] == pytest.approx(0.00118492)
+    assert plan["timeout_seconds"] == 843 - 302
     assert plan["execution_seconds"] < plan["timeout_seconds"]
-    assert plan["scheduled_compute_usd"] <= 0.30
+    assert plan["scheduled_compute_usd"] <= 1.0
+    assert WORKER.plan(100.0)["timeout_seconds"] == 3600  # never more than an hour
     with pytest.raises(ValueError, match="too small"):
-        WORKER.plan(0.01)
+        WORKER.plan(0.3)
 
 
 def test_variable_length_completions_only_score_shifted_answer_tokens():
@@ -67,7 +69,7 @@ class CharTokenizer:
 
 @needs_data
 def test_training_rows_are_the_shared_train_split_in_eval_format():
-    config = RunConfig.load(Path(__file__).resolve().parents[1] / "configs" / "gsm8k_full.json")
+    config = RunConfig.load(Path(__file__).resolve().parents[1] / "configs" / "gsm8k.json")
     rows, manifest = prepare_completions(config.data, "train", CharTokenizer(), seed=0, max_length=10**6)
     assert len(rows) == len(shared.split("gsm8k", "train")) == 6969
     assert not set(manifest["kept_ids"]) & {item["id"] for item in shared.split("gsm8k", "dev")}
@@ -121,14 +123,24 @@ def test_holdout_scores_completion_tokens_and_splits_out_repeated_prompts():
     assert metrics["unseen_prompt_perplexity,none"] == pytest.approx(math.e + 4)
 
 
-def test_full_parameter_run_saves_reloadable_weights(monkeypatch, tmp_path):
+SPAWNED = []
+
+
+def _tiny_run(monkeypatch, tmp_path, **overrides):
     transformers = pytest.importorskip("transformers")
     from mezo import runner
 
-    source = Path(__file__).resolve().parents[1] / "configs" / "ifeval_full.json"
+    SPAWNED.clear()  # never spawn real evaluations from tests
+    monkeypatch.setattr(runner, "spawn_dev_evaluation",
+                        lambda *args: SPAWNED.append(args) or {"call": "fc-test", "dev_set": "rte_dev", "outs": []})
+    source = Path(__file__).resolve().parents[1] / "configs" / "rte.json"
     config = json.loads(source.read_text())
-    config["training"]["max_steps"] = 1
     config["training"]["matmul_precision"] = "highest"
+    for key, value in overrides.items():
+        if key in config["training"]:
+            config["training"][key] = value
+        else:
+            config[key] = value
     model = transformers.Qwen3ForCausalLM(transformers.Qwen3Config(
         vocab_size=32, hidden_size=32, intermediate_size=64, num_hidden_layers=1,
         num_attention_heads=2, num_key_value_heads=1, head_dim=16,
@@ -149,6 +161,11 @@ def test_full_parameter_run_saves_reloadable_weights(monkeypatch, tmp_path):
     finally:
         torch.set_float32_matmul_precision(old_precision)
 
+    return status, out, model, original, runner, transformers
+
+
+def test_full_parameter_run_saves_reloadable_weights(monkeypatch, tmp_path):
+    status, out, model, original, _, transformers = _tiny_run(monkeypatch, tmp_path, max_steps=1)
     assert status["steps"] == 1
     assert status["last_evaluated_step"] == 1
     metadata = json.loads((out / "model.json").read_text())
@@ -159,3 +176,15 @@ def test_full_parameter_run_saves_reloadable_weights(monkeypatch, tmp_path):
     restored = transformers.AutoModelForCausalLM.from_pretrained(out / points[1]["directory"] / "model")
     torch.testing.assert_close(restored.get_input_embeddings().weight, model.get_input_embeddings().weight)
 
+
+
+def test_checkpoints_at_scheduled_steps_and_the_last_then_one_dev_evaluation(monkeypatch, tmp_path):
+    status, out, *_ = _tiny_run(monkeypatch, tmp_path, max_steps=7, eval_steps=2, checkpoint_steps=[3, 5])
+    points = json.loads((out / "points.json").read_text())
+    assert [p["step"] for p in points] == [0, 2, 3, 4, 5, 6, 7]
+    assert [p["step"] for p in points if p.get("checkpoint")] == [3, 5, 7]
+    dev = json.loads((out / "dev_evaluation.json").read_text())
+    assert SPAWNED == [("rte", "full", "kavish-mezo-results",
+                        ["run/step-0000003/model", "run/step-0000005/model", "run/step-0000007/model"])]
+    assert [c["step"] for c in dev["checkpoints"]] == [3, 5, 7]
+    assert status["status"] == "step_limit" and status["steps"] == 7

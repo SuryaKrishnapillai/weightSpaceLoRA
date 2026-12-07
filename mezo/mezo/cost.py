@@ -1,20 +1,21 @@
 """Modal list-price estimates for one capped Function worker."""
 
 import math
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass
 
 
 @dataclass(frozen=True)
 class Worker:
-    gpu: str = "L4"
-    cpu_cores: int = 2
+    # Same machine and list prices as lora_finetune's H100 training worker, so costs compare directly.
+    gpu: str = "H100!"
+    cpu_cores: int = 4
     memory_mib: int = 16384
     startup_seconds: int = 300
     scaledown_seconds: int = 2
     finalization_seconds: int = 30
-    max_timeout_seconds: int = 86400
+    max_timeout_seconds: int = 3600  # hard cap: no job runs longer than an hour
     # https://modal.com/pricing (standard Function list rates, checked 2026-11-22)
-    gpu_usd_per_second: float = 0.000222
+    gpu_usd_per_second: float = 0.001097
     cpu_core_usd_per_second: float = 0.0000131
     memory_gib_usd_per_second: float = 0.00000222
 
@@ -39,6 +40,4 @@ class Worker:
         }
 
 
-WORKER = Worker()
-A100_WORKER = replace(WORKER, gpu="A100-40GB", gpu_usd_per_second=0.000583)
-B200_WORKER = replace(WORKER, gpu="B200", gpu_usd_per_second=0.001736)
+WORKER = Worker()  # H100: every reported run uses this

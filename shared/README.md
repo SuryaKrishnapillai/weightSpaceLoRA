@@ -102,6 +102,53 @@ Tasks with fewer than 1,000 training items use all of them. The six SuperGLUE su
 with `train_split: train1k` (LoRA) or `"data": {"split": "train1k"}` (MeZO). If a new task is added, pin its subset
 with `uv run python -m weightspace_bench.data record`, which never changes an existing entry.
 
+## Training protocol (LoRA and MeZO)
+
+Every reported LoRA and MeZO number follows the same rules, so the two differ only in the optimizer.
+
+- **Data:** train on the task's `train` split (practice pool minus dev). Never retrain on train + dev.
+- **Machine and cost:** one H100 at Modal list prices; `adaptation_usd` counts only time inside optimizer steps
+  (setup and validation excluded). No job runs longer than an hour.
+- **Batch size and objective:** 16 examples per update; next-token cross-entropy on the reference completion only
+  (prompt and padding masked), chat template with thinking off.
+- **Length and checkpoints:** every run trains 2,000 updates and saves checkpoints at 125, 250, 500, 1,000 and
+  2,000. These are the selection candidates and the points on the cost curves. Dev-split loss is logged every 125
+  updates, for the curves only.
+- **Dev scores:** when a run finishes, its training job spawns one evaluator call that scores all of its checkpoints
+  on the task's dev set in a single engine (`weightspace_bench/rundev.py`), so the engine starts once per run.
+- **Selection:** the candidate (all hyperparameter settings x all checkpoints) with the highest dev score is the
+  method's result (ties go to the earlier checkpoint). Only that checkpoint is then scored on the held-out test
+  set(s), once. `selection.py` below does this; the test set plays no part in any choice.
+- **Dev sets:** 500 items per task (RTE 250), the same responses per item as the test card, except IFEval dev, which
+  draws 4 instead of 8. TriviaQA compaction is selected on `concise_accuracy` (correct and at most 32 tokens);
+  any-length accuracy and the share of answers within 32 tokens are recorded too.
+- **Cost:** a method's cost is its whole study: training of every run plus every dev evaluation (validation
+  counts), at H100 list prices. Each evaluation records its own cost (`cost` in its result), including container
+  and engine startup; `selection.py pick` totals them.
+- **Uncertainty:** every score carries a standard error over items (`<metric>_se`): each item's samples are averaged
+  first, since they share a prompt, then SE = sd(item means) / sqrt(items). Changes vs base use the same convention on
+  per-item paired differences. These cover test-item sampling only, not training-seed variance.
+- **One seed** per configuration (seed 182), a stated limitation.
+
+| | LoRA (`lora_finetune/`) | MeZO (`mezo/`) |
+|---|---|---|
+| Parameters | rank 128, alpha 64, all attention and MLP projections | all parameters, fp32 (TF32 matmuls) |
+| Optimizer | AdamW, cosine schedule over the 2,000 steps with 3% warmup, no weight decay | MeZO (SPSA), constant step size, no weight decay |
+| Hyperparameters | learning rate in {3e-5, 1e-4, 3e-4}, one run each | (lr, eps) in {(1e-6, 1e-3), (1e-7, 1e-3), (1e-7, 3e-4)}, one run each |
+| Configs | `configs/train/<task>.yaml` (`launch_train.py --sweep`) | `configs/<task>.json` (`qwen_mezo_app.py --sweep`) |
+
+### Selection (`weightspace_bench/selection.py`)
+
+```bash
+uv run python -m weightspace_bench.selection dev --study rte-lora --task rte \
+    --runs peft:weightspace-lora-artifacts/runs/rte-lora-lr3e-05 peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001 ...
+uv run python -m weightspace_bench.selection pick --study rte-lora        # best by dev score, then test on it
+uv run python -m weightspace_bench.selection report --study rte-lora      # test result of the pick
+```
+
+`dev` gathers a study's runs and scores any checkpoint their training jobs haven't already scored. MeZO runs are
+`full:kavish-mezo-results/<run id>`. The study file `results/studies/<study>.json` keeps every candidate's dev score and cost, the pick and the test result.
+
 ## Protocol (`weightspace_bench/protocol.py`, version `astra-v1`)
 
 | | |

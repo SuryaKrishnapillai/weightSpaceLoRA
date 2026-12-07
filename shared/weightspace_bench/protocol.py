@@ -40,7 +40,10 @@ EVAL_SETS = {
 }
 # Validation sets for hyperparameter tuning and checkpoint selection: same cards, scored on the dev slice of each
 # practice pool, which no technique trains on. Report final numbers on the held-out sets above, once per config.
-EVAL_SETS |= {f"{t}_dev": EvalSet(f"{t}_dev", t, EVAL_SETS[t].samples, EVAL_SETS[t].max_tokens, dev=True)
+# IFEval's dev set draws 4 responses per prompt instead of 8 to keep checkpoint selection affordable; every other
+# dev set matches its held-out card.
+EVAL_SETS |= {f"{t}_dev": EvalSet(f"{t}_dev", t, 4 if t == "ifeval" else EVAL_SETS[t].samples,
+                                  EVAL_SETS[t].max_tokens, dev=True)
               for t in ("gsm8k", "ifeval", "concise")}
 
 # SuperGLUE classification tasks (tasks/superglue.py): held-out = the official validation split, 4 samples, <=256
@@ -54,6 +57,11 @@ EVAL_SETS["mmlu"] = EvalSet("mmlu", "mmlu", samples=1, max_tokens=1024)
 
 # --sets names that stand for several sets
 SET_GROUPS = {"superglue": list(SUPERGLUE), "superglue_dev": [f"{t}_dev" for t in SUPERGLUE]}
+
+
+def primary_metric(task: str) -> str:
+    """The score a task is reported, selected and early-stopped on (tasks/<task>.py's Task.primary)."""
+    return "concise_accuracy" if task == "concise" else "accuracy"
 
 
 def expand_sets(names: str | list[str]) -> list[str]:

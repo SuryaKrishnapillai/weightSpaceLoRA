@@ -34,7 +34,7 @@ class Artifacts:
         self._write_curve()
 
     def _write_curve(self):
-        fields = ("step", "trigger_usd", "adaptation_usd", "worker_usd_before_eval",
+        fields = ("step", "adaptation_seconds", "adaptation_usd", "worker_usd_before_eval",
                   "worker_usd_after_eval", "task", "metric", "score", "delta_from_base")
         temporary = self.directory / "curve.tmp"
         with temporary.open("w", newline="") as handle:

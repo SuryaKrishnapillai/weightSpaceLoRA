@@ -38,6 +38,16 @@ def summarize(task: Task, records: list[dict]) -> dict:
     rows = [task.metrics(r) for r in graded]
     for k in rows[0]:
         out[k] = round(statistics.fmean(row[k] for row in rows), 4)
+    # Standard errors over items: each item's samples are averaged first (they share a prompt, so they are not
+    # independent), then SE = sd(item means) / sqrt(items). Same convention as paired().
+    by_item = defaultdict(list)
+    for r, row in zip(graded, rows):
+        by_item[r.get("key", r.get("id"))].append(row)
+    if len(by_item) > 1:
+        out["items"] = len(by_item)
+        for k in rows[0]:
+            means = [statistics.fmean(row[k] for row in item) for item in by_item.values()]
+            out[f"{k}_se"] = round(statistics.stdev(means) / math.sqrt(len(means)), 4)
     by_source = defaultdict(list)
     for r, row in zip(graded, rows):
         by_source[r.get("source")].append(row[task.primary])

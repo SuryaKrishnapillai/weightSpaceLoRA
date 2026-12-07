@@ -23,6 +23,7 @@ import gzip
 import hashlib
 import json
 import re
+import time
 from pathlib import Path
 
 import modal
@@ -36,6 +37,11 @@ IFEVAL_GRADER = ("instruction_following_eval @ git+https://github.com/josejg/ins
                  "@0c495b2f95155e8b10acb919ae283bfb4d5be6e2")
 
 app = modal.App("weightspace-bench-eval")
+# Cost of an evaluation (validation counts toward a method's cost): the H100 worker below at Modal list prices
+# (GPU + 4 CPU cores + 32 GiB), the same rates as the training workers.
+USD_PER_SECOND = 0.001097 + 4 * 0.0000131 + 32 * 0.00000222
+_CONTAINER_STARTED = time.time()  # module import in the container: the first call is charged its startup
+_container_calls = 0
 results_volume = modal.Volume.from_name(RESULTS_VOLUME, create_if_missing=True)
 volumes = {f"/vol/{name}": modal.Volume.from_name(name, create_if_missing=True) for name in VOLUMES}
 volumes[f"/vol/{RESULTS_VOLUME}"] = results_volume
@@ -71,14 +77,28 @@ def _peft_rank(path: str) -> int:
     return int(config["r"])
 
 
+def _load_full(llm, path: str) -> None:
+    """Swap a full checkpoint's weights (every tensor, any float dtype) into a running engine, so several full
+    checkpoints share one engine startup. vLLM's loader casts to the engine dtype and fuses q/k/v and gate/up."""
+    from safetensors.torch import load_file
+
+    items = [(name, tensor) for f in sorted(Path(path).glob("*.safetensors")) for name, tensor in load_file(str(f)).items()]
+    if not items:
+        raise FileNotFoundError(f"no *.safetensors in {path}")
+    loaded = llm.apply_model(lambda model: model.load_weights(iter(items)))
+    if not any(loaded):
+        raise RuntimeError(f"vLLM loaded none of {[n for n, _ in items][:5]}")
+    llm.reset_prefix_cache()
+
+
 def _engine(ckpt: Checkpoint, max_rank: int = 0):
     from vllm import LLM
 
     kwargs = dict(dtype=ENGINE["dtype"], gpu_memory_utilization=ENGINE["gpu_memory_utilization"],
                   max_model_len=ENGINE["max_model_len"], seed=ENGINE["seed"],
                   enable_prefix_caching=ENGINE["enable_prefix_caching"])
-    if ckpt.kind == "full":
-        return LLM(model=ckpt.remote_path, tokenizer="/model", **kwargs)
+    if ckpt.kind == "full":  # the base engine; each full checkpoint's weights are swapped in by _load_full
+        return LLM(model="/model", **kwargs)
     if ckpt.kind == "peft":
         rank = next(r for r in (8, 16, 32, 64, 128, 256, 320, 512) if r >= max_rank)
         return LLM(model="/model", enable_lora=True, max_lora_rank=rank, max_loras=1, max_cpu_loras=1, **kwargs)
@@ -153,27 +173,36 @@ def _ungz(blob: bytes) -> list[dict]:
 
 @app.function(image=image, gpu="H100!", cpu=4, memory=32768, volumes=volumes, timeout=60 * 60)
 def evaluate(specs: list[dict], sets: list[str], limit: int | None, outs: list[str]) -> dict:
-    """Score one checkpoint, or several PEFT adapters in one engine (one LoRARequest each), on each set."""
+    """Score one checkpoint, or several of one kind in one engine (PEFT: one LoRARequest each; full: weights swapped
+    in turn), on each set: the engine starts once per call."""
     from transformers import AutoTokenizer
 
+    global _container_calls
+    clock = [_CONTAINER_STARTED if _container_calls == 0 else time.time()]  # charged from here to each set's end
+    _container_calls += 1
     ckpts = [Checkpoint(**spec) for spec in specs]
-    if len(ckpts) > 1 and any(c.kind != "peft" for c in ckpts):
-        raise ValueError("several checkpoints in one call must all be peft adapters")
+    if len(ckpts) > 1 and (len({c.kind for c in ckpts}) > 1 or ckpts[0].kind not in ("peft", "full")):
+        raise ValueError("several checkpoints in one call must all be peft adapters or all full checkpoints")
+    for name in {c.volume for c in ckpts if c.volume}:  # a warm container must see checkpoints committed since
+        volumes[f"/vol/{name}"].reload()
     tok = AutoTokenizer.from_pretrained("/model")
     max_rank = max(_peft_rank(c.remote_path) for c in ckpts) if ckpts[0].kind == "peft" else 0
     llm = _engine(ckpts[0], max_rank)
     results = {}
     for index, (ckpt, out) in enumerate(zip(ckpts, outs, strict=True)):
         lora_request = None
+        if ckpt.kind == "full":
+            _load_full(llm, ckpt.remote_path)
         if ckpt.kind == "peft":
             from vllm.lora.request import LoRARequest
 
             lora_request = LoRARequest(f"adapter{index}", index + 1, ckpt.remote_path)
-        results[out] = _score(llm, tok, ckpt, lora_request, sets, limit, out)
+        results[out] = _score(llm, tok, ckpt, lora_request, sets, limit, out, clock)
     return results
 
 
-def _score(llm, tok, ckpt: Checkpoint, lora_request, sets: list[str], limit: int | None, out: str) -> dict:
+def _score(llm, tok, ckpt: Checkpoint, lora_request, sets: list[str], limit: int | None, out: str,
+           clock: list[float] | None = None) -> dict:
     from .protocol import describe
     from .tasks import get_task, paired, summarize
 
@@ -192,10 +221,17 @@ def _score(llm, tok, ckpt: Checkpoint, lora_request, sets: list[str], limit: int
         pair = None
         if ckpt.kind != "base" and base_cache.exists():
             keys = {it["key"] for it in items}
-            base = [r for r in _ungz(base_cache.read_bytes()) if r["key"] in keys]
+            # only the samples this card draws (a cache written under an older card may hold more)
+            base = [r for r in _ungz(base_cache.read_bytes())
+                    if r["key"] in keys and r["sample"] < EVAL_SETS[set_name].samples]
             pair = paired(task, base, records) | {"base": summarize(task, base)}
         result = {"set": set_name, "checkpoint": ckpt.label(), "protocol": describe(), "data_sha256": data_sha,
                   "items": len(items), "limit": limit, "summary": summarize(task, records), "paired_vs_base": pair}
+        if clock is not None:  # time since the previous set ended (the first set also carries container and engine
+            now = time.time()  # startup); image pulls before Python starts aren't measured, so this slightly undercounts
+            result["cost"] = {"seconds": round(now - clock[0], 1), "usd": round((now - clock[0]) * USD_PER_SECOND, 4),
+                              "rate_usd_per_second": USD_PER_SECOND}
+            clock[0] = now
         blob = _gz(records)
         (run_dir / f"{set_name}.jsonl.gz").write_bytes(blob)
         (run_dir / f"{set_name}.json").write_text(json.dumps(result, indent=1))
@@ -247,8 +283,9 @@ def main(checkpoint: str = "base", sets: str = "gsm8k,ifeval,smoltalk,concise", 
             check_local(ckpt)
             ckpt = _upload(ckpt)
         ckpts.append(ckpt)
-    if len(ckpts) > 1 and (out or any(c.kind != "peft" for c in ckpts)):
-        raise SystemExit("several checkpoints must all be peft:..., and take no --out (names come from paths)")
+    if len(ckpts) > 1 and (out or len({c.kind for c in ckpts}) > 1 or ckpts[0].kind not in ("peft", "full")):
+        raise SystemExit("several checkpoints must all be peft:... or all full:..., and take no --out "
+                         "(names come from paths)")
     outs = [out or (f"base-{PROTOCOL_VERSION}" if c.kind == "base"
                     else re.sub(r"[^A-Za-z0-9_.-]+", "_", c.label()).strip("_")) for c in ckpts]
     outs = [o + f"-limit{limit}" if limit else o for o in outs]

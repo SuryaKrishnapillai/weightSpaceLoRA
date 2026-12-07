@@ -1,5 +1,6 @@
-"""Train with MeZO on a shared practice pool, recording dev-split loss and saving checkpoints at adaptation
-spend milestones. Benchmark scores come from shared/'s evaluator, run on the saved checkpoints."""
+"""Train with MeZO on a shared practice pool for all `max_steps` updates: dev-split loss every `eval_steps`, weights
+saved at `checkpoint_steps` and at the last update, then one dev-set evaluation of every checkpoint with the shared
+evaluator (weightspace_bench.rundev), the protocol shared with lora_finetune."""
 
 import json
 import math
@@ -15,6 +16,9 @@ from .data import prepare_completions, unseen_prompts
 from .evals import EvaluationDeadline, evaluate_completions
 from .inference import attach_lora, load_model
 from .training import Trainer
+from .modal_runtime import RESULTS_VOLUME
+from .shared_data import SHARED  # noqa: F401  (puts weightspace_bench on the path locally)
+from weightspace_bench.rundev import spawn_dev_evaluation
 
 
 def execute(raw_config: dict, plan: dict, directory: str, commit, *, started: float,
@@ -69,14 +73,17 @@ def execute(raw_config: dict, plan: dict, directory: str, commit, *, started: fl
 
         checkpoint = "model" if config.training.parameterization == "full" else "adapter"
 
-        def evaluate(trigger_usd=None, *, save_checkpoint=False):
+        def evaluate(*, save_checkpoint=False):
+            """Dev loss (and optionally a checkpoint) at the current step; returns (seconds taken, dev token NLL)."""
             before = time.monotonic()
+            dev_nll = None
             results = {"results": {}, "n-samples": {}, "higher_is_better": {}}
             if config.dev_loss:
                 dev_metrics = evaluate_completions(
                     model, tokenizer, dev_rows, unseen, config.training.batch_size, deadline,
                 )
                 print(json.dumps({"step": steps, "task": dev_name, **dev_metrics}), flush=True)
+                dev_nll = dev_metrics["token_nll,none"]
                 results["results"][dev_name] = {"name": dev_name, **dev_metrics}
                 results["n-samples"][dev_name] = {"original": len(dev_rows), "effective": len(dev_rows)}
                 results["higher_is_better"][dev_name] = {
@@ -86,7 +93,7 @@ def execute(raw_config: dict, plan: dict, directory: str, commit, *, started: fl
             point = {
                 "step": steps, "training_forward_passes": 2 * steps,
                 "training_examples_seen": examples_seen,
-                "trigger_usd": trigger_usd, "adaptation_usd": adaptation_seconds * rate,
+                "adaptation_seconds": adaptation_seconds, "adaptation_usd": adaptation_seconds * rate,
                 "worker_usd_before_eval": (before - started) * rate,
                 "worker_usd_after_eval": (after - started) * rate,
                 "eval_seconds": after - before,
@@ -95,11 +102,12 @@ def execute(raw_config: dict, plan: dict, directory: str, commit, *, started: fl
                                         checkpoint=checkpoint if save_checkpoint else None)
             status("training" if save_checkpoint else "baseline_evaluated")
             print(json.dumps(point), flush=True)
-            return time.monotonic() - before
+            return time.monotonic() - before, dev_nll
 
         precision = config.training.matmul_precision
         torch.set_float32_matmul_precision(precision)
-        last_eval_seconds = evaluate()
+        last_eval_seconds, _ = evaluate()
+        checkpoint_steps = set(config.checkpoint_steps)
 
         # Reset the seed before parameter initialization.
         torch.manual_seed(config.seed)
@@ -119,8 +127,6 @@ def execute(raw_config: dict, plan: dict, directory: str, commit, *, started: fl
         })
         status("training")
 
-        interval = config.eval_every_usd
-        next_eval = interval
         last_step_seconds = 0.0
         reason = "step_limit"
         step_limit = config.training.max_steps
@@ -152,13 +158,19 @@ def execute(raw_config: dict, plan: dict, directory: str, commit, *, started: fl
                 history.write(json.dumps(record, allow_nan=False) + "\n")
                 if steps % 250 == 0:
                     print(json.dumps(record, allow_nan=False), flush=True)
-                if adaptation_usd >= next_eval:
-                    last_eval_seconds = evaluate(next_eval, save_checkpoint=True)
-                    next_eval = (math.floor(adaptation_usd / interval) + 1) * interval
+                if steps % config.eval_steps == 0 or steps in checkpoint_steps:
+                    last_eval_seconds, _ = evaluate(save_checkpoint=steps in checkpoint_steps)
 
-        if steps != artifacts.points[-1]["step"]:
-            evaluate(save_checkpoint=True)
-        return status(reason)
+        if not (artifacts.points[-1]["step"] == steps and artifacts.points[-1].get("checkpoint")):
+            evaluate(save_checkpoint=True)  # the last update is always a checkpoint
+        commit()
+        saved = [p for p in artifacts.points if p.get("checkpoint")]
+        dev = spawn_dev_evaluation(config.data.task, "full" if checkpoint == "model" else "peft", RESULTS_VOLUME,
+                                   [f"{output.name}/{p['directory']}/{p['checkpoint']}" for p in saved])
+        write_json(output / "dev_evaluation.json", {**dev, "steps": steps,
+                                                    "checkpoints": [{"step": p["step"], "adaptation_usd": p["adaptation_usd"]}
+                                                                    for p in saved]})
+        return status(reason, dev_evaluation=dev)
     except EvaluationDeadline:
         return status("evaluation_timeout")
     except Exception as error:

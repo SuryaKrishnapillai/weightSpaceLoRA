@@ -19,30 +19,31 @@ export WANDB_API_KEY='your-wandb-api-key'
 uv run modal deploy train.py     # refuses to deploy if the shared data is missing or modified
 ```
 
-Submit a training job with a versioned run ID:
+Launch one run per learning rate in the config's grid:
 
 ```bash
-uv run python launch_train.py --config configs/train/ifeval.yaml --run-id qwen3-06b-ifeval-r01
+uv run python launch_train.py --config configs/train/rte.yaml --sweep          # or --learning-rate 1e-4
 ```
 
-The submission returns once the job is queued, and the job keeps running if the terminal closes. W&B logging is on
-by default. Run artifacts and checkpoints live on the Volume under `runs/<run-id>/` (`trainer/checkpoint-*`, `final/`).
+The submission returns once the jobs are queued, and they keep running if the terminal closes; each is killed after
+an hour. W&B logging is off unless you pass `--wandb`. Run IDs are `<task>-lora-lr<lr>`; checkpoints live on the
+Volume under `runs/<run-id>/trainer/checkpoint-<step>`, listed with their adaptation cost in `checkpoints.json`.
 
 ## Configs (`configs/train/`)
 
-Each config names its data with `task:` (`gsm8k`, `ifeval` or `concise`). Rows, prompt format and the train/dev split
-all come from `shared/`.
-- **Validation loss:** `diagnostic_eval_validation: true` computes loss on the dev split every
-  `diagnostic_eval_steps` (and at start with `diagnostic_eval_at_start`). Dev items are never trained on.
-- **Fixed training subset:** `train_split: train1k` trains on shared's pinned subset (at most 1,000 items per task),
-  the same rows MeZO uses with that setting. `configs/train/superglue_1k.yaml` uses it for all six SuperGLUE tasks.
-- **Subsampling:** `train_limit: N` trains on a seeded random N of the train split.
-- **GSM8K dev split:** it's the same 500 items as the earlier `dataset_hparam_validation_size: 500` slice (seed 182),
-  so tuning results from that slice still hold.
+One config per task (`gsm8k`, `ifeval`, `concise`, `boolq`, `rte`), all following the training protocol in
+[`../shared/README.md`](../shared/README.md#training-protocol-lora-and-mezo): rank 128 / alpha 64 on every attention
+and MLP projection, batch 16, `learning_rates: [3e-5, 1e-4, 3e-4]`, 2,000 steps with adapters saved at
+`checkpoint_steps: [125, 250, 500, 1000, 2000]`; when training ends the job spawns one dev-set evaluation of all of
+them (`dev_evaluation.json`). Dev loss is logged every `diagnostic_eval_steps`. Rows, prompt format and the train/dev split all come from `shared/`.
+- **Other options:** `train_split: train1k` trains on shared's pinned subset (at most 1,000 items per task);
+  `train_limit: N` trains on a seeded random N of the train split.
+- **GSM8K dev split:** it's the same 500 items as the earlier `dataset_hparam_validation_size: 500` slice (seed 182).
 
 ## Scoring checkpoints
 
-Use the shared evaluator:
+Pick the reported checkpoint with `weightspace_bench.selection` (dev score over every learning rate and checkpoint,
+then the test set once). To score a single checkpoint by hand, use the shared evaluator:
 
 ```bash
 cd ../shared

@@ -42,8 +42,8 @@ wandb_secrets = ([modal.Secret.from_dict({"WANDB_API_KEY": os.environ["WANDB_API
 
 
 @app.function(image=image, gpu="H100!", cpu=4, memory=16384,
-              volumes={MOUNT: volume}, secrets=wandb_secrets, timeout=24 * 60 * 60,
-              max_containers=2)
+              volumes={MOUNT: volume}, secrets=wandb_secrets, timeout=60 * 60,
+              max_containers=4)
 def train(config, run_id, resume_from_checkpoint=""):
     import torch
     from peft import LoraConfig
@@ -53,6 +53,8 @@ def train(config, run_id, resume_from_checkpoint=""):
     from weightspace_bench.data import manifest as data_manifest
 
     run_dir = Path(MOUNT) / "runs" / run_id
+    if run_dir.exists() and any(run_dir.iterdir()) and not resume_from_checkpoint:
+        raise FileExistsError(f"runs/{run_id} already exists; pick a new run ID (--suffix) instead of mixing runs")
     run_dir.mkdir(parents=True, exist_ok=True)
     if config.get("wandb_enabled"):
         os.environ["WANDB_PROJECT"] = config["wandb_project"]
@@ -85,6 +87,16 @@ def train(config, run_id, resume_from_checkpoint=""):
     prior_eval_seconds = (float(prior_rows[-1].get("validation_eval_seconds_excluded") or 0.0)
                           if prior_rows else 0.0)
     current_eval_seconds = 0.0
+    last_commit = time.monotonic()
+    # Checkpoints (the protocol shared with mezo/): train all `max_steps` updates, save adapters at
+    # `checkpoint_steps` (and the last update), then spawn one dev-set evaluation of all of them with the shared
+    # evaluator (weightspace_bench/rundev.py). Dev loss is logged every `diagnostic_eval_steps`, for the curves.
+    # Adaptation cost counts only the time spent in optimizer steps, like mezo's adaptation_usd.
+    checkpoint_steps = set(int(step) for step in config["checkpoint_steps"])
+    if isinstance(config["task"], list):
+        raise ValueError("checkpoint dev evaluation needs a single task")
+    adaptation_seconds = 0.0
+    saved_checkpoints = []
 
     def record(step, loss=None, eval_loss=None, learning_rate=None, grad_norm=None,
                epoch=None, event="log"):
@@ -98,6 +110,8 @@ def train(config, run_id, resume_from_checkpoint=""):
                "wall_elapsed_seconds": round(wall_elapsed, 3),
                "validation_eval_seconds_excluded": round(total_eval_seconds_excluded, 3),
                "estimated_training_usd": round(prior_usd + (elapsed - prior_elapsed) * total_rate, 6),
+               "adaptation_seconds": round(adaptation_seconds, 3),
+               "adaptation_usd": round(adaptation_seconds * total_rate, 6),
                "gpu_rate_per_second": gpu_rate, "cpu_rate_per_second": cpu_rate,
                "memory_rate_per_second": mem_rate, "rate_source": "config list prices"}
         with jsonl_path.open("a", encoding="utf-8") as f:
@@ -113,11 +127,23 @@ def train(config, run_id, resume_from_checkpoint=""):
             if not exists:
                 writer.writeheader()
             writer.writerow(row)
-        volume.commit()
+        # Commit at checkpoints and at the end (on_save, finally:), plus at most once a minute so progress stays
+        # visible: committing after every log line cost more time than the dev-loss evaluations.
+        nonlocal last_commit
+        if time.monotonic() - last_commit > 60:
+            volume.commit()
+            last_commit = time.monotonic()
 
     class CostAndCommitCallback(TrainerCallback):
+        def on_step_begin(self, args, state, control, **kwargs):
+            self.step_started = time.monotonic()
+
         def on_step_end(self, args, state, control, **kwargs):
-            if state.global_step in set(config.get("extra_save_steps", [])):
+            nonlocal adaptation_seconds
+            if torch.cuda.is_available():
+                torch.cuda.synchronize()
+            adaptation_seconds += time.monotonic() - self.step_started
+            if state.global_step in checkpoint_steps or state.global_step >= state.max_steps:
                 control.should_save = True
             return control
 
@@ -138,6 +164,15 @@ def train(config, run_id, resume_from_checkpoint=""):
             )
         def on_save(self, args, state, control, **kwargs):
             record(state.global_step, event="checkpoint")
+            checkpoint = f"trainer/checkpoint-{state.global_step}"
+            saved_checkpoints.append({"step": state.global_step, "checkpoint": checkpoint,
+                                      "adaptation_seconds": round(adaptation_seconds, 3),
+                                      "adaptation_usd": round(adaptation_seconds * total_rate, 6)})
+            (run_dir / "checkpoints.json").write_text(json.dumps(saved_checkpoints, indent=1))
+            volume.commit()
+
+    if config["max_steps"] <= 0:
+        raise ValueError("max_steps must be set: every run trains exactly max_steps updates")
 
     # Seed before PEFT injection so schedule ablations share the same initial adapter tensors.
     set_seed(int(config["seed"]))
@@ -191,15 +226,16 @@ def train(config, run_id, resume_from_checkpoint=""):
         optim=config["optim"],
         lr_scheduler_type=config["lr_scheduler_type"],
         eval_strategy=("steps" if diagnostic_eval_ds is not None else "no"),
-        eval_steps=(int(config.get("diagnostic_eval_steps", config["save_steps"]))
+        eval_steps=(int(config["diagnostic_eval_steps"])
                     if diagnostic_eval_ds is not None else None),
         per_device_eval_batch_size=int(config.get("per_device_eval_batch_size", 16)),
         prediction_loss_only=True,
         assistant_only_loss=config.get("assistant_only_loss", False),
         completion_only_loss=config.get("completion_only_loss", True),
         max_steps=config["max_steps"], logging_steps=config["logging_steps"],
-        save_steps=config["save_steps"], save_strategy="steps", save_total_limit=None,
-        save_only_model=bool(config.get("save_only_model", False)),
+        # saves come only from the callback: checkpoint_steps and the last update
+        save_strategy="no", save_total_limit=None,
+        save_only_model=True,  # adapters only: nothing resumes, and optimizer state would multiply storage
         report_to=["wandb"] if config.get("wandb_enabled") else "none",
         run_name=run_id, disable_tqdm=False, bf16=True, gradient_checkpointing=True, seed=config["seed"],
         dataset_num_proc=4, packing=False)
@@ -471,7 +507,9 @@ def train(config, run_id, resume_from_checkpoint=""):
         "optimizer": config["optim"],
         "finetuning_mode": finetuning_mode,
         "package_versions": package_versions,
-        "cost_scope": "training function time with in-function validation evaluation time excluded",
+        "cost_scope": "adaptation_usd: time inside optimizer steps only (setup and validation excluded)",
+        "learning_rate": config["learning_rate"], "lora_r": config.get("lora_r"),
+        "checkpoint_steps": sorted(checkpoint_steps), "code_version": config.get("code_version"),
         "lora_diagnostics": lora_diagnostics,
         "parameter_diagnostics": parameter_diagnostics,
         "completion_label_mask_diagnostics": (
@@ -485,10 +523,16 @@ def train(config, run_id, resume_from_checkpoint=""):
     volume.commit()
     try:
         trainer.train(resume_from_checkpoint=resume_path)
-        final_dir = run_dir / "final"
-        trainer.save_model(str(final_dir))
-        tokenizer.save_pretrained(final_dir)
         record(trainer.state.global_step, event="final")
+        from weightspace_bench.rundev import spawn_dev_evaluation
+
+        volume.commit()  # the evaluator reads the checkpoints from the committed volume
+        dev = spawn_dev_evaluation(config["task"], "peft", VOLUME_NAME,
+                                   [f"runs/{run_id}/{c['checkpoint']}" for c in saved_checkpoints])
+        (run_dir / "dev_evaluation.json").write_text(json.dumps({
+            **dev, "steps": trainer.state.global_step, "max_steps": config["max_steps"],
+            "adaptation_seconds": adaptation_seconds, "adaptation_usd": adaptation_seconds * total_rate,
+            "checkpoints": saved_checkpoints}, indent=1))
     finally:
         volume.commit()
     return {"run_id": run_id, "steps": trainer.state.global_step, "artifact_path": f"runs/{run_id}"}
