@@ -33,11 +33,20 @@ def _volume(name: str):
     return modal.Volume.from_name(name)
 
 
+def _not_found() -> tuple:
+    import modal.exception
+
+    return (FileNotFoundError, modal.exception.NotFoundError)
+
+
 def _read_json(volume: str, path: str):
+    """The JSON file, or None if it doesn't exist (yet). Any other failure (network, auth, a corrupt file) raises:
+    treating it as "missing" would re-score checkpoints or misreport a run as unfinished."""
     try:
-        return json.loads(b"".join(_volume(volume).read_file(path)))
-    except Exception:  # missing (not written yet)
+        blob = b"".join(_volume(volume).read_file(path))
+    except _not_found():
         return None
+    return json.loads(blob)
 
 
 CHECKPOINT_STEPS = [125, 250, 500, 1000, 2000]  # the protocol's checkpoints; a run missing any is incomplete
@@ -117,7 +126,7 @@ def _base_cached(set_name: str) -> bool:
     try:
         return any(Path(e.path).name == f"{set_name}.jsonl.gz"
                    for e in _volume(RESULTS_VOLUME).listdir(f"base/{PROTOCOL_VERSION}"))
-    except Exception:
+    except _not_found():  # no base directory yet; other failures raise
         return False
 
 

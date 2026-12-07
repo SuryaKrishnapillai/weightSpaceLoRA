@@ -10,25 +10,34 @@ DetectorFactory.seed = 0  # langdetect is random by default; the language/case c
 
 from .core import Task
 
-def check(item: dict, response: str) -> list[bool]:
+def check_with_error(item: dict, response: str) -> tuple[list[bool], str | None]:
+    """Per-instruction results, and the checker's error if it crashed (then every instruction counts as not followed,
+    as in Astra's grader, so scores stay identical; the error is recorded so crashes can be counted)."""
     example = {"key": 0, "prompt": item["prompt"], "instruction_id_list": item["instruction_id_list"],
                "kwargs": item["kwargs"]}
     state = random.getstate()  # letter_frequency with a non-letter draws a random letter: same draw for every model
     random.seed(f"grade/{item.get('id') or item['prompt'][:80]}")
     try:
-        return list(test_instruction_following(example, response, strict=True).follow_instruction_list)
-    except Exception:  # a checker crashing on a pathological response counts as not followed
-        return [False] * len(item["instruction_id_list"])
+        return list(test_instruction_following(example, response, strict=True).follow_instruction_list), None
+    except LookupError:  # missing NLTK data is a broken environment, not a model failure: never grade through it
+        raise
+    except Exception as error:  # a checker crashing on a pathological response counts as not followed
+        return [False] * len(item["instruction_id_list"]), f"{type(error).__name__}: {error}"[:200]
     finally:
         random.setstate(state)
 
 
+def check(item: dict, response: str) -> list[bool]:
+    return check_with_error(item, response)[0]
+
+
 def grade(item: dict, text: str, finish_reason: str, n_tokens: int) -> dict:
-    followed = check(item, text)
+    followed, error = check_with_error(item, text)
     correct = all(followed)
-    failure = None if correct else "cut_at_max_tokens" if finish_reason == "length" else "instruction_not_followed"
+    failure = (None if correct else "checker_error" if error else "cut_at_max_tokens" if finish_reason == "length"
+               else "instruction_not_followed")
     return {"correct": correct, "failure": failure, "instruction_id_list": item["instruction_id_list"],
-            "instructions_followed": followed}
+            "instructions_followed": followed, **({"checker_error": error} if error else {})}
 
 
 def metrics(rec: dict) -> dict[str, float]:

@@ -155,6 +155,9 @@ def train(config, run_id, resume_from_checkpoint=""):
         def on_log(self, args, state, control, logs=None, **kwargs):
             nonlocal current_eval_seconds
             logs = logs or {}
+            for key in ("loss", "eval_loss", "grad_norm"):  # a diverged run must stop, not train on and get scored
+                if key in logs and not math.isfinite(float(logs[key])):
+                    raise FloatingPointError(f"non-finite {key}={logs[key]} at step {state.global_step}")
             event = "eval_log" if "eval_loss" in logs else "log"
             if event == "eval_log":
                 current_eval_seconds += float(logs.get("eval_runtime", 0.0))
@@ -215,6 +218,15 @@ def train(config, run_id, resume_from_checkpoint=""):
             fn_kwargs={"tokenizer": tokenizer},
             remove_columns=diagnostic_eval_ds.column_names,
         )
+    # TRL truncates silently at max_seq_length: refuse instead, so no example is trained on (or scored) cut short.
+    for name, split_ds in (("train", ds), ("dev", diagnostic_eval_ds)):
+        if split_ds is None:
+            continue
+        lengths = [len(tokenizer(p + c)["input_ids"]) for p, c in zip(split_ds["prompt"], split_ds["completion"])]
+        too_long = sum(n > int(config["max_seq_length"]) for n in lengths)
+        if too_long:
+            raise ValueError(f"{too_long} {name} examples exceed max_seq_length={config['max_seq_length']} "
+                             f"(longest {max(lengths)} tokens); raise it instead of truncating")
     if config["max_steps"] > 0:
         total_steps = config["max_steps"]
     else:
@@ -244,6 +256,7 @@ def train(config, run_id, resume_from_checkpoint=""):
         save_strategy="no", save_total_limit=None,
         save_only_model=True,  # adapters only: nothing resumes, and optimizer state would multiply storage
         report_to=["wandb"] if config.get("wandb_enabled") else "none",
+        logging_nan_inf_filter=False,  # report NaN/inf losses as they are (on_log stops the run on them)
         run_name=run_id, disable_tqdm=False, bf16=True, gradient_checkpointing=True, seed=config["seed"],
         dataset_num_proc=4, packing=False)
     lora = None

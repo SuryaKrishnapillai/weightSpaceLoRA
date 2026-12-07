@@ -3,3 +3,4 @@ data/local/
 results/**/*.jsonl.gz
 __pycache__/
 .pytest_cache/
+.nltk_data/
