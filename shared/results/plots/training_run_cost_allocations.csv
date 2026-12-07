@@ -1,0 +1,16 @@
+screenshot_call_row,task,learning_rate,run_id,started_pst,finished_pst,startup_seconds,execution_seconds,allocated_cost_estimate_usd,run_label_basis
+1,triviaqa,1e-4,concise-lora-lr0.0001-b16-norft-v1-r02,05:29:41,05:41:32,0.00,711,1.121390,inferred by matching duration order to study worker-cost/runtime estimates
+2,rte,1e-4,rte-lora-lr0.0001-b16-norft-v1-r02,05:25:08,05:35:11,0.00,603,0.875428,inferred by matching duration order to study worker-cost/runtime estimates
+3,rte,3e-5,rte-lora-lr3e-05-b16-norft-v1-r02,05:22:57,05:35:00,0.00,723,1.025587,inferred by matching duration order to study worker-cost/runtime estimates
+4,boolq,3e-4,boolq-lora-lr0.0003-b16-norft-v1-r02,05:17:05,05:30:37,0.00,812,1.052572,inferred by matching duration order to study worker-cost/runtime estimates
+5,gsm8k,3e-4,gsm8k-lora-lr0.0003-b16-norft-v1-r02,05:16:05,05:29:40,0.00,815,1.044110,inferred by matching duration order to study worker-cost/runtime estimates
+6,boolq,3e-5,boolq-lora-lr3e-05-b16-norft-v1-r02,05:13:48,05:25:07,0.00,679,0.869596,inferred by matching duration order to study worker-cost/runtime estimates
+7,gsm8k,3e-5,gsm8k-lora-lr3e-05-b16-norft-v1-r02,05:11:13,05:22:56,0.00,703,0.900106,inferred by matching duration order to study worker-cost/runtime estimates
+8,rte,3e-4,rte-lora-lr0.0003-b16-norft-v1-r02,05:04:13,05:16:05,0.00,712,0.911343,inferred by matching duration order to study worker-cost/runtime estimates
+9,triviaqa,3e-5,concise-lora-lr3e-05-b16-norft-v1-r02,04:59:20,05:11:13,0.00,713,0.912666,inferred by matching duration order to study worker-cost/runtime estimates
+10,ifeval,3e-4,ifeval-lora-lr0.0003-b16-norft-v1-r02,04:59:12,05:17:05,0.00,1073,1.373466,inferred by matching duration order to study worker-cost/runtime estimates
+11,ifeval,1e-4,ifeval-lora-lr0.0001-b16-norft-v1-r02,04:57:15,05:13:48,0.00,993,1.271193,inferred by matching duration order to study worker-cost/runtime estimates
+12,ifeval,3e-5,ifeval-lora-lr3e-05-b16-norft-v1-r02,04:45:31,05:04:13,2.37,1119,1.432907,inferred by matching duration order to study worker-cost/runtime estimates
+13,boolq,1e-4,boolq-lora-lr0.0001-b16-norft-v1-r02,04:45:29,04:59:11,2.90,819,1.049511,inferred by matching duration order to study worker-cost/runtime estimates
+14,gsm8k,1e-4,gsm8k-lora-lr0.0001-b16-norft-v1-r02,04:45:29,04:59:20,2.06,828,1.059975,inferred by matching duration order to study worker-cost/runtime estimates
+15,triviaqa,3e-4,concise-lora-lr0.0003-b16-norft-v1-r02,04:45:28,04:57:14,2.31,703,0.900149,inferred by matching duration order to study worker-cost/runtime estimates

@@ -28,6 +28,22 @@ The current sweep covers GSM8K, IFEval, TriviaQA compaction, BoolQ, and RTE as s
 
 Each task also has an RFT arm. Its accepted examples are regenerated from the shared training split by sampling two completions per question from the base policy, grading them with the shared task grader, and retaining at most one correct completion per question. The generated examples are filtered to the task's training sequence-length limit and checked against the shared data manifest before training. RFT generation and fine-tuning costs are tracked separately. Runs use distinct `b16-norft-v1-r02` and `b16-rft-v1-r02` suffixes; W&B display names match the run IDs. The Modal `main` W&B secret was verified from a CPU-only function before this batch was submitted.
 
+#### Modal billing allocation for the 15 no-RFT runs
+
+Modal showed **$15.80** usage over the batch window. The seven displayed usage bars were provided as $1.37, four bars at $3.07 each, $2.01, and $0.13 (sum $15.79; the chart total differs by $0.01 due to rounding). I treated these as consecutive 10-minute buckets beginning at 04:40 PST on Dec 7, 2026, and split each bucket among active calls in proportion to their overlap seconds. The displayed call start times and durations determine overlap. This gives a per-call allocation estimate that reflects the observed time-bucket spend and concurrent jobs; it is not a Modal per-call invoice amount.
+
+The call table did not show task/run IDs. I matched calls to the 15 task/LR candidates by comparing their durations (including the few seconds of startup where present) with the candidate worker-time estimates. Therefore the task/LR assignment is inferred, while the bucket totals and call timings came from the Modal screenshots. Full per-call allocations are logged in `../shared/results/plots/training_run_cost_allocations.csv`.
+
+| Task | LR 3e-5 | LR 1e-4 | LR 3e-4 | Task total |
+| --- | ---: | ---: | ---: | ---: |
+| GSM8K | $0.90 | $1.06 | $1.04 | $3.00 |
+| IFEval | $1.43 | $1.27 | $1.37 | $4.08 |
+| TriviaQA compaction | $0.91 | $1.12 | $0.90 | $2.93 |
+| BoolQ | $0.87 | $1.05 | $1.05 | $2.97 |
+| RTE | $1.03 | $0.88 | $0.91 | $2.81 |
+
+The task totals use unrounded allocations; displayed per-run cents can differ by a cent when summed. The selected-run accuracy-versus-cost curves scale cumulative optimizer-step cost so each 2,000-step endpoint matches its bucket-allocated full-run cost. Intermediate checkpoint costs are calibrated estimates, not direct per-checkpoint billing measurements. The updated trajectory data and plots are in `../shared/results/plots/selected_lora_test_trajectories.csv`, `.png`, and `.pdf`; `sweep_run_cost_allocations.png` and `.pdf` show the 15 run allocations. `training_usage_buckets.csv` records the seven chart values and the one-cent reconciliation.
+
 ## Main results
 
 ### SmolTalk and IFEval

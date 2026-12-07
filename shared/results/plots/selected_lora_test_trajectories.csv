@@ -1,0 +1,26 @@
+task,set,title,selected_run,learning_rate,step,optimizer_compute_usd,base_pct,lora_pct,paired_delta_pp,paired_delta_se_pp,allocated_full_run_cost_usd,billing_calibrated_run_cost_usd
+gsm8k,gsm8k,GSM8K,peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02,3e-05,125,0.062395,62.81,39.2,-23.62,1.01,0.900106,0.083771
+gsm8k,gsm8k,GSM8K,peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02,3e-05,250,0.112372,62.81,42.1,-20.72,1.02,0.900106,0.150869
+gsm8k,gsm8k,GSM8K,peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02,3e-05,500,0.196749,62.81,43.95,-18.86,1.0,0.900106,0.264152
+gsm8k,gsm8k,GSM8K,peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02,3e-05,1000,0.355802,62.81,46.72,-16.09,1.0,0.900106,0.477694
+gsm8k,gsm8k,GSM8K,peft:weightspace-lora-runs/runs/gsm8k-lora-lr3e-05-b16-norft-v1-r02,3e-05,2000,0.670428,62.81,47.8,-15.01,1.03,0.900106,0.900106
+ifeval,ifeval,IFEval strict prompt accuracy,peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02,0.0003,125,0.074175,56.84,39.39,-17.44,1.49,1.373466,0.099338
+ifeval,ifeval,IFEval strict prompt accuracy,peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02,0.0003,250,0.142809,56.84,43.37,-13.47,1.53,1.373466,0.191255
+ifeval,ifeval,IFEval strict prompt accuracy,peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02,0.0003,500,0.282175,56.84,43.6,-13.24,1.59,1.373466,0.377899
+ifeval,ifeval,IFEval strict prompt accuracy,peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02,0.0003,1000,0.534993,56.84,49.19,-7.65,1.51,1.373466,0.716481
+ifeval,ifeval,IFEval strict prompt accuracy,peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02,0.0003,2000,1.02556,56.84,51.11,-5.73,1.54,1.373466,1.373466
+concise,concise,TriviaQA (correct and <=32 tokens),peft:weightspace-lora-runs/runs/concise-lora-lr0.0001-b16-norft-v1-r02,0.0001,125,0.049831,3.5999999999999996,8.200000000000001,4.6,0.88,1.121390,0.081918
+concise,concise,TriviaQA (correct and <=32 tokens),peft:weightspace-lora-runs/runs/concise-lora-lr0.0001-b16-norft-v1-r02,0.0001,250,0.092289,3.5999999999999996,9.8,6.2,0.94,1.121390,0.151715
+concise,concise,TriviaQA (correct and <=32 tokens),peft:weightspace-lora-runs/runs/concise-lora-lr0.0001-b16-norft-v1-r02,0.0001,500,0.175121,3.5999999999999996,9.3,5.7,0.95,1.121390,0.287884
+concise,concise,TriviaQA (correct and <=32 tokens),peft:weightspace-lora-runs/runs/concise-lora-lr0.0001-b16-norft-v1-r02,0.0001,1000,0.342013,3.5999999999999996,10.6,7.0,1.0,1.121390,0.562240
+concise,concise,TriviaQA (correct and <=32 tokens),peft:weightspace-lora-runs/runs/concise-lora-lr0.0001-b16-norft-v1-r02,0.0001,2000,0.682146,3.5999999999999996,9.3,5.7,0.99,1.121390,1.121390
+boolq,boolq,BoolQ,peft:weightspace-lora-runs/runs/boolq-lora-lr3e-05-b16-norft-v1-r02,3e-05,125,0.043204,68.49,78.01,9.52,0.7,0.869596,0.056700
+boolq,boolq,BoolQ,peft:weightspace-lora-runs/runs/boolq-lora-lr3e-05-b16-norft-v1-r02,3e-05,250,0.08469,68.49,80.7,12.21,0.7,0.869596,0.111146
+boolq,boolq,BoolQ,peft:weightspace-lora-runs/runs/boolq-lora-lr3e-05-b16-norft-v1-r02,3e-05,500,0.167295,68.49,81.96,13.46,0.75,0.869596,0.219555
+boolq,boolq,BoolQ,peft:weightspace-lora-runs/runs/boolq-lora-lr3e-05-b16-norft-v1-r02,3e-05,1000,0.336536,68.49,83.21,14.72,0.72,0.869596,0.441664
+boolq,boolq,BoolQ,peft:weightspace-lora-runs/runs/boolq-lora-lr3e-05-b16-norft-v1-r02,3e-05,2000,0.662608,68.49,83.17,14.67,0.79,0.869596,0.869596
+rte,rte,RTE,peft:weightspace-lora-runs/runs/rte-lora-lr0.0003-b16-norft-v1-r02,0.0003,125,0.052298,54.42,69.95,15.52,2.57,0.911343,0.068350
+rte,rte,RTE,peft:weightspace-lora-runs/runs/rte-lora-lr0.0003-b16-norft-v1-r02,0.0003,250,0.098674,54.42,77.17,22.74,3.1,0.911343,0.128960
+rte,rte,RTE,peft:weightspace-lora-runs/runs/rte-lora-lr0.0003-b16-norft-v1-r02,0.0003,500,0.186707,54.42,77.71000000000001,23.29,3.98,0.911343,0.244013
+rte,rte,RTE,peft:weightspace-lora-runs/runs/rte-lora-lr0.0003-b16-norft-v1-r02,0.0003,1000,0.355875,54.42,78.52,24.1,3.43,0.911343,0.465104
+rte,rte,RTE,peft:weightspace-lora-runs/runs/rte-lora-lr0.0003-b16-norft-v1-r02,0.0003,2000,0.697316,54.42,77.53,23.1,3.81,0.911343,0.911343
