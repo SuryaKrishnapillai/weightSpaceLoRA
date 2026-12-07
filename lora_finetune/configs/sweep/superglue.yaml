@@ -1,0 +1,36 @@
+# Final LR sweep baseline; validation selection uses the SuperGLUE dev macro average.
+model: Qwen/Qwen3-0.6B
+model_revision: c1899de289a04d12100db370d81485cdf75e47ca
+task: [boolq, cb, copa, rte, wic, wsc]
+train_split: train
+experiment_name: qwen3-06b-superglue-sweep
+experiment_version: r128-v1
+gpu: H100!
+cpu: 4
+memory: 16384
+gpu_count: 1
+max_steps: -1
+num_train_epochs: 2
+max_seq_length: 2048
+per_device_train_batch_size: 16
+gradient_accumulation_steps: 1
+learning_rate: 0.00002
+warmup_ratio: 0.03
+weight_decay: 0.0
+optim: adamw_torch
+lr_scheduler_type: cosine
+assistant_only_loss: false
+completion_only_loss: true
+seed: 182
+diagnostic_eval_validation: false
+lora_r: 128
+lora_alpha: 64
+lora_dropout: 0.0
+lora_target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+save_steps: 0
+logging_steps: 50
+wandb_project: weightspace-lora
+cost_rates:
+  gpu: 0.001192
+  cpu_core: 0.0000131
+  memory_gib: 0.00000222

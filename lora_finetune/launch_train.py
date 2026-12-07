@@ -31,7 +31,13 @@ def main():
     lr.add_argument("--learning-rate", type=float, help="train one run at this learning rate")
     lr.add_argument("--sweep", action="store_true", help="train one run per entry of the config's learning_rates")
     parser.add_argument("--suffix", default="", help="appended to run IDs, e.g. r02 for a repeat")
-    parser.add_argument("--wandb", action="store_true", help="log to W&B (off by default)")
+    parser.add_argument("--dataset-artifact", default="",
+                        help="accepted RFT JSONL path relative to the weightspace-lora-runs Volume")
+    parser.add_argument("--batch-size", type=int, help="override the configured per-device batch size")
+    wandb = parser.add_mutually_exclusive_group()
+    wandb.add_argument("--wandb", dest="wandb", action="store_true", help="log to W&B (default)")
+    wandb.add_argument("--no-wandb", dest="wandb", action="store_false", help="disable W&B logging")
+    parser.set_defaults(wandb=True)
     parser.add_argument("--timeout-seconds", type=int, default=2 * 60 * 60,
                         help="hard cap on each training call; Modal kills it after this long (default 2 hours)")
     args = parser.parse_args()
@@ -39,6 +45,16 @@ def main():
         raise SystemExit("no job may run longer than two hours")
 
     config = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    if args.batch_size is not None:
+        if args.batch_size < 1:
+            raise SystemExit("--batch-size must be positive")
+        config["per_device_train_batch_size"] = args.batch_size
+    if args.dataset_artifact:
+        artifact = Path(args.dataset_artifact)
+        if artifact.is_absolute() or ".." in artifact.parts:
+            raise SystemExit("--dataset-artifact must be a relative path inside the training Volume")
+        config["dataset_load_format"] = "artifact_jsonl"
+        config["dataset_artifact_path"] = artifact.as_posix()
     if config.get("gpu") != "H100!":
         raise SystemExit("train.py requests H100!; update both the decorator and cost_rates to change GPU.")
     rates = config.pop("learning_rates") if args.sweep else [args.learning_rate]

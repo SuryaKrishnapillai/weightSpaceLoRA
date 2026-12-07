@@ -1,7 +1,7 @@
 # Qwen3 LoRA experiments on Modal
 
 Modal-based LoRA fine-tuning (and full fine-tuning) for Qwen3-0.6B. `uv` manages the local CLI environment. Modal
-runs training on H100s and stores checkpoints in the `weightspace-lora-artifacts` Volume.
+runs training on H100s and stores checkpoints and generated RFT data in the `weightspace-lora-runs` Volume.
 
 **Data and scoring live in [`../shared`](../shared/README.md).** This folder only trains:
 - **Data:** it trains on the `train` split of a shared practice pool (`gsm8k`, `ifeval` or `concise`) and tracks
@@ -16,7 +16,9 @@ runs training on H100s and stores checkpoints in the `weightspace-lora-artifacts
 uv sync
 uv run modal setup
 export WANDB_API_KEY='your-wandb-api-key'
-uv run modal deploy train.py     # refuses to deploy if the shared data is missing or modified
+uv run modal secret create --env main wandb WANDB_API_KEY="$WANDB_API_KEY"  # once; secret stays in Modal
+uv run modal deploy --env main train.py     # refuses to deploy if shared data is missing or modified
+uv run modal run --env main train.py       # CPU-only check that Modal can authenticate to W&B
 ```
 
 Launch one run per learning rate in the config's grid:
@@ -26,8 +28,28 @@ uv run python launch_train.py --config configs/train/rte.yaml --sweep          #
 ```
 
 The submission returns once the jobs are queued, and they keep running if the terminal closes; each is killed after
-two hours. W&B logging is off unless you pass `--wandb`. Run IDs are `<task>-lora-lr<lr>`; checkpoints live on the
+two hours. W&B logging is on by default; pass `--no-wandb` to disable it. Run IDs are `<task>-lora-lr<lr>`; checkpoints live on the
 Volume under `runs/<run-id>/trainer/checkpoint-<step>`, listed with their adaptation cost in `checkpoints.json`.
+
+The H100 batch-size profile selected batch 16 at sequence length 1,536 with rank 128 / alpha 64, leaving more than
+10% memory headroom. All current training configs use batch 16.
+
+## Rejection fine-tuning (RFT)
+
+Generate accepted completions once from the base policy, then reuse that JSONL across all three learning rates. The
+generator grades against the shared task grader and writes both the data and its source hashes/cost metadata to the
+same Volume as training. Wait for generation to finish before submitting the RFT sweep.
+
+```bash
+uv run modal deploy rejection.py
+uv run python launch_rejection.py --benchmark gsm8k --generation-run-id qwen3-06b-gsm8k-rft-data-v1
+uv run python launch_train.py --config configs/train/gsm8k.yaml --sweep --suffix rft \
+  --dataset-artifact runs/qwen3-06b-gsm8k-rft-data-v1/rejection/gsm8k/accepted.jsonl
+```
+
+Use `--benchmark ifeval`, `triviaqa`, or an individual SuperGLUE task (`boolq`, `cb`, `copa`, `rte`, `wic`, `wsc`)
+to generate that task's data. RFT training refuses mismatched task/data hashes and records generation cost separately
+from training cost and as part of total compute cost.
 
 ## Configs (`configs/train/`)
 
@@ -48,9 +70,9 @@ then the test set once). To score a single checkpoint by hand, use the shared ev
 ```bash
 cd ../shared
 # tuning / checkpoint selection: the dev split
-uv run modal run -m weightspace_bench.evaluate --sets gsm8k_dev --checkpoint peft:weightspace-lora-artifacts/runs/<run-id>/trainer/checkpoint-500
+uv run modal run -m weightspace_bench.evaluate --sets gsm8k_dev --checkpoint peft:weightspace-lora-runs/runs/<run-id>/trainer/checkpoint-500
 # final numbers: held-out sets, paired against the base model
-uv run modal run -m weightspace_bench.evaluate --checkpoint peft:weightspace-lora-artifacts/runs/<run-id>/final
+uv run modal run -m weightspace_bench.evaluate --checkpoint peft:weightspace-lora-runs/runs/<run-id>/final
 ```
 
 For full fine-tuning runs (`finetuning_mode: full`), use `full:` instead of `peft:`.

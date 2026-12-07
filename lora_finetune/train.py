@@ -37,14 +37,16 @@ image = (modal.Image.debian_slim(python_version="3.11")
          .add_local_dir(str(SHARED / "weightspace_bench"), remote_path="/root/weightspace_bench")
          .add_local_file(str(SHARED / "data" / "manifest.json"), remote_path="/root/data/manifest.json")
          .add_local_dir(str(SHARED / "data" / "local" / "practice"), remote_path="/root/data/local/practice"))
-wandb_secrets = ([modal.Secret.from_dict({"WANDB_API_KEY": os.environ["WANDB_API_KEY"]})]
-                 if os.environ.get("WANDB_API_KEY") else [])
+wandb_secrets = [modal.Secret.from_name(
+    "wandb", environment_name="main", required_keys=["WANDB_API_KEY"]
+)]
 
 
 @app.function(image=image, gpu="H100!", cpu=4, memory=16384,
               volumes={MOUNT: volume}, secrets=wandb_secrets, timeout=2 * 60 * 60,
               max_containers=4)
 def train(config, run_id, resume_from_checkpoint=""):
+    from datasets import Dataset
     import torch
     from peft import LoraConfig
     from transformers import AutoModelForCausalLM, AutoTokenizer, TrainerCallback, set_seed
@@ -56,9 +58,40 @@ def train(config, run_id, resume_from_checkpoint=""):
     if run_dir.exists() and any(run_dir.iterdir()) and not resume_from_checkpoint:
         raise FileExistsError(f"runs/{run_id} already exists; pick a new run ID (--suffix) instead of mixing runs")
     run_dir.mkdir(parents=True, exist_ok=True)
+    rejection_metadata = None
+    rejection_generation_usd = 0.0
+    artifact_relative_path = None
+    artifact_mode = config.get("dataset_load_format") == "artifact_jsonl"
+    if artifact_mode:
+        artifact_relative_path = Path(config.get("dataset_artifact_path", ""))
+        if (not artifact_relative_path.parts or artifact_relative_path.is_absolute()
+                or ".." in artifact_relative_path.parts):
+            raise ValueError("dataset_artifact_path must be relative to the training Volume")
+        artifact_path = Path(MOUNT) / artifact_relative_path
+        metadata_path = artifact_path.with_name("generation_metadata.json")
+        if not artifact_path.is_file() or not metadata_path.is_file():
+            raise FileNotFoundError(f"RFT JSONL and generation metadata must exist: {artifact_path}")
+        rejection_metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        shared_manifest = data_manifest()
+        tasks = task_list(config["task"])
+        expected_hashes = {t: shared_manifest["files"][f"practice/{t}.jsonl"]["sha256"] for t in tasks}
+        expected_dev = {t: shared_manifest["dev"][t] for t in tasks}
+        if rejection_metadata.get("tasks") != tasks:
+            raise ValueError(f"RFT tasks {rejection_metadata.get('tasks')} do not match config tasks {tasks}")
+        if rejection_metadata.get("practice_sha256_by_task") != expected_hashes:
+            raise ValueError("RFT data was generated from different shared practice data")
+        if rejection_metadata.get("dev_split_by_task") != expected_dev:
+            raise ValueError("RFT generation used a different dev reservation")
+        artifact_sha = hashlib.sha256(artifact_path.read_bytes()).hexdigest()
+        if rejection_metadata.get("accepted_dataset_sha256") != artifact_sha:
+            raise ValueError("RFT JSONL hash does not match generation metadata")
+        if rejection_metadata.get("accepted_unique_questions", 0) < 1:
+            raise ValueError("RFT artifact contains no accepted training examples")
+        rejection_generation_usd = float(rejection_metadata.get("estimated_compute_usd", 0.0))
     if config.get("wandb_enabled"):
         os.environ["WANDB_PROJECT"] = config["wandb_project"]
         os.environ["WANDB_RUN_ID"] = run_id
+        os.environ["WANDB_NAME"] = run_id
         os.environ["WANDB_RESUME"] = "allow"
     started = time.monotonic()
     gpu_rate = config["cost_rates"]["gpu"] * int(config.get("gpu_count", 1))
@@ -74,7 +107,8 @@ def train(config, run_id, resume_from_checkpoint=""):
             prior_fieldnames = list(reader.fieldnames or [])
             prior_rows = list(reader)
         for field in ("eval_loss", "learning_rate", "grad_norm", "epoch",
-                      "wall_elapsed_seconds", "validation_eval_seconds_excluded"):
+                      "wall_elapsed_seconds", "validation_eval_seconds_excluded",
+                      "upstream_data_generation_usd", "estimated_total_compute_usd"):
             if field not in prior_fieldnames:
                 prior_fieldnames.append(field)
         if len(prior_fieldnames) != len(reader.fieldnames or []):
@@ -94,7 +128,7 @@ def train(config, run_id, resume_from_checkpoint=""):
     # Adaptation cost counts only the time spent in optimizer steps, like mezo's adaptation_usd.
     checkpoint_steps = set(int(step) for step in config["checkpoint_steps"])
     if isinstance(config["task"], list):
-        raise ValueError("checkpoint dev evaluation needs a single task")
+        raise ValueError("Each benchmark task must run separately")
     adaptation_seconds = 0.0
     saved_checkpoints = []
 
@@ -110,6 +144,9 @@ def train(config, run_id, resume_from_checkpoint=""):
                "wall_elapsed_seconds": round(wall_elapsed, 3),
                "validation_eval_seconds_excluded": round(total_eval_seconds_excluded, 3),
                "estimated_training_usd": round(prior_usd + (elapsed - prior_elapsed) * total_rate, 6),
+               "upstream_data_generation_usd": round(rejection_generation_usd, 6),
+               "estimated_total_compute_usd": round(
+                   rejection_generation_usd + prior_usd + (elapsed - prior_elapsed) * total_rate, 6),
                "adaptation_seconds": round(adaptation_seconds, 3),
                "adaptation_usd": round(adaptation_seconds * total_rate, 6),
                "gpu_rate_per_second": gpu_rate, "cpu_rate_per_second": cpu_rate,
@@ -204,7 +241,11 @@ def train(config, run_id, resume_from_checkpoint=""):
     train_split = config.get("train_split", "train")
     if train_split not in ("train", "train1k"):
         raise ValueError(f'train_split must be "train" or "train1k"; got {train_split!r}')
-    ds = load_split(task, train_split)
+    if artifact_mode:
+        train_split = "rejection_generated"
+        ds = Dataset.from_json(str(Path(MOUNT) / artifact_relative_path))
+    else:
+        ds = load_split(task, train_split)
     train_examples_before_limit = len(ds)
     train_limit = config.get("train_limit")
     if train_limit is not None and len(ds) > int(train_limit):
@@ -527,7 +568,9 @@ def train(config, run_id, resume_from_checkpoint=""):
         "optimizer": config["optim"],
         "finetuning_mode": finetuning_mode,
         "package_versions": package_versions,
-        "cost_scope": "adaptation_usd: time inside optimizer steps only (setup and validation excluded)",
+        "rft_generation": rejection_metadata,
+        "cost_scope": ("RFT generation plus training compute; validation excluded" if rejection_metadata
+                       else "adaptation_usd: time inside optimizer steps only (setup and validation excluded)"),
         "learning_rate": config["learning_rate"], "lora_r": config.get("lora_r"),
         "checkpoint_steps": sorted(checkpoint_steps), "code_version": config.get("code_version"),
         "lora_diagnostics": lora_diagnostics,
@@ -558,3 +601,24 @@ def train(config, run_id, resume_from_checkpoint=""):
     finally:
         volume.commit()
     return {"run_id": run_id, "steps": trainer.state.global_step, "artifact_path": f"runs/{run_id}"}
+
+
+@app.function(image=image, secrets=wandb_secrets, timeout=90)
+def verify_wandb():
+    """Validate W&B secret injection and authentication without allocating a GPU."""
+    import os
+    import wandb
+
+    key = os.environ.get("WANDB_API_KEY")
+    if not key:
+        raise RuntimeError("WANDB_API_KEY is missing from the Modal container")
+    viewer = wandb.Api(api_key=key).viewer
+    if viewer is None:
+        raise RuntimeError("W&B API authenticated but returned no viewer")
+    return {"authenticated": True, "username": viewer.username}
+
+
+@app.local_entrypoint()
+def check_wandb():
+    """Run a CPU-only check that the deployed W&B key is injected and accepted."""
+    print(verify_wandb.remote())

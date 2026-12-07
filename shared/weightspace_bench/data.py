@@ -60,13 +60,13 @@ def decontaminate(texts: list[str], test_texts: list[str]) -> list[str]:
 
 def write_jsonl(path: Path, rows) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8", newline="") as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
 
 def read_jsonl(path: Path) -> list[dict]:
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
 
 
@@ -234,7 +234,8 @@ def verify(data_dir: Path = DEFAULT_DIR, files: list[str] | None = None) -> list
             continue
         got = sha256(path)
         if got != want["sha256"]:
-            n = sum(1 for _ in open(path))
+            with open(path, encoding="utf-8") as f:
+                n = sum(1 for _ in f)
             problems.append(f"{rel}: sha256 {got[:12]}… ({n} items) != manifest's {want['sha256'][:12]}… "
                             f"({want['items']} items)")
     return problems
@@ -430,7 +431,9 @@ def record(data_dir: Path, files: list[str], revisions: dict) -> None:
         if rel in m["files"]:
             continue
         path = Path(data_dir) / rel
-        m["files"][rel] = {"items": sum(1 for _ in open(path)), "sha256": sha256(path)}
+        with open(path, encoding="utf-8") as f:
+            n = sum(1 for _ in f)
+        m["files"][rel] = {"items": n, "sha256": sha256(path)}
         added.append(rel)
         kind, task = rel.split("/")[0], Path(rel).stem
         if kind == "practice" and task not in m["dev"]:

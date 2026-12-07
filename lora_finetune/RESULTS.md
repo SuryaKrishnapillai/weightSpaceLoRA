@@ -10,6 +10,24 @@ This file consolidates the durable findings from the Qwen3-0.6B fine-tuning inve
 - The SmolTalk run used the `smol-constraints` subset (34,424 train rows and 1,812 held-out rows in the loaded dataset) and IFEval's 541 prompts. The GSM8K training source has 7,473 train rows before removing four test-overlap items and reserving 500 examples for loss/accuracy diagnostics. The planned TriviaQA compaction task uses 8,000 training questions.
 - For IFEval, prompt-level strict accuracy is the primary reported score here: it asks whether all checks for each prompt pass under strict grading. Instruction-level accuracy counts individual checks, and loose grading is more permissive; these answer different questions and should not be mixed in the same headline result.
 
+### H100 batch-size profile for the shared sweep
+
+The profile used an H100 with 79.19 GiB reported memory, rank 128 / alpha 64, sequence length 1,536, and the longest real example across GSM8K, IFEval, TriviaQA, BoolQ, and RTE repeated to fill each probe batch. It ran three optimizer steps per candidate. The profiler's safety threshold was 90% of device memory (71.27 GiB reserved).
+
+| Per-device batch | Result | Peak allocated | Peak reserved | Seconds per step |
+| ---: | --- | ---: | ---: | ---: |
+| 16 | accepted; 15.7% headroom | 44.96 GiB | 66.77 GiB | 1.669 |
+| 20 | completed probe but rejected; only 7.4% headroom | 55.68 GiB | 73.29 GiB | 1.931 |
+| 32 | CUDA out of memory | — | — | — |
+
+Use batch 16 for the sweep. Batch 20 ran the probe but exceeded the 10% safety margin; batch 32 OOMed. Batch 18 was not tested. These are short, worst-case repeated-example probes, so step times are only approximate training throughput.
+
+### Batch-16 learning-rate and rejection-SFT sweep (submitted 2026-12-07)
+
+The current sweep covers GSM8K, IFEval, TriviaQA compaction, BoolQ, and RTE as separate tasks. Each task has three learning rates (`3e-5`, `1e-4`, `3e-4`) with rank 128 / alpha 64 LoRA, dropout 0, AdamW, cosine decay with 3% warmup, and per-device batch 16. Runs train for up to 2,000 optimizer updates and save checkpoints at steps 125, 250, 500, 1,000, and 2,000. Model selection uses the shared held-out dev split for that training task; only the selected configuration proceeds to benchmark evaluation.
+
+Each task also has an RFT arm. Its accepted examples are regenerated from the shared training split by sampling two completions per question from the base policy, grading them with the shared task grader, and retaining at most one correct completion per question. The generated examples are filtered to the task's training sequence-length limit and checked against the shared data manifest before training. RFT generation and fine-tuning costs are tracked separately. Runs use distinct `b16-norft-v1-r02` and `b16-rft-v1-r02` suffixes; W&B display names match the run IDs. The Modal `main` W&B secret was verified from a CPU-only function before this batch was submitted.
+
 ## Main results
 
 ### SmolTalk and IFEval
