@@ -3,9 +3,9 @@
     uv run python launch_train.py --config configs/train/rte.yaml --sweep            # one run per learning_rates entry
     uv run python launch_train.py --config configs/train/rte.yaml --learning-rate 1e-4
 
-Each job runs server-side (closing this terminal doesn't stop it) and is killed after --timeout-seconds (1 hour).
+Each job runs server-side (closing this terminal doesn't stop it) and is killed after --timeout-seconds (2 hours).
 Run IDs are <experiment_name>-lr<lr>[-<suffix>]; checkpoints land at
-weightspace-lora-artifacts/runs/<run id>/trainer/checkpoint-<step>.
+weightspace-lora-runs/runs/<run id>/trainer/checkpoint-<step>.
 """
 import argparse
 from pathlib import Path
@@ -32,11 +32,11 @@ def main():
     lr.add_argument("--sweep", action="store_true", help="train one run per entry of the config's learning_rates")
     parser.add_argument("--suffix", default="", help="appended to run IDs, e.g. r02 for a repeat")
     parser.add_argument("--wandb", action="store_true", help="log to W&B (off by default)")
-    parser.add_argument("--timeout-seconds", type=int, default=60 * 60,
-                        help="hard cap on each training call; Modal kills it after this long (default 1 hour)")
+    parser.add_argument("--timeout-seconds", type=int, default=2 * 60 * 60,
+                        help="hard cap on each training call; Modal kills it after this long (default 2 hours)")
     args = parser.parse_args()
-    if args.timeout_seconds > 60 * 60:
-        raise SystemExit("no job may run longer than an hour")
+    if args.timeout_seconds > 2 * 60 * 60:
+        raise SystemExit("no job may run longer than two hours")
 
     config = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     if config.get("gpu") != "H100!":

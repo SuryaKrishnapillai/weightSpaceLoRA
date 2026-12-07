@@ -6,7 +6,7 @@
 
 `modal run -m weightspace_bench.evaluate` is simpler but ties the job to the local client: if that process is
 interrupted or disconnects, Modal cancels the job. A spawned call on the deployed app runs to completion (or the
-function's 1-hour timeout) regardless; results land on the weightspace-bench-results volume under runs/<out>/, and
+function's 2-hour timeout) regardless; results land on the weightspace-eval-results volume under runs/<out>/, and
 --fetch copies them to shared/results/<out>/.
 """
 
@@ -77,7 +77,7 @@ def main() -> None:
     outs = [out_name(c) + (f"-limit{args.limit}" if args.limit else "") for c in ckpts]
     call = modal.Function.from_name("weightspace-bench-eval", "evaluate").spawn(
         [vars(c) for c in ckpts], sets, args.limit or None, outs)
-    print(f"spawned {call.object_id} (1-hour timeout). When it finishes:")
+    print(f"spawned {call.object_id} (2-hour timeout). When it finishes:")
     print(f"  uv run python -m weightspace_bench.submit --sets {args.sets} --fetch {' '.join(outs)}")
 
 

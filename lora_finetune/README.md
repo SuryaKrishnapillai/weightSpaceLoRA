@@ -26,7 +26,7 @@ uv run python launch_train.py --config configs/train/rte.yaml --sweep          #
 ```
 
 The submission returns once the jobs are queued, and they keep running if the terminal closes; each is killed after
-an hour. W&B logging is off unless you pass `--wandb`. Run IDs are `<task>-lora-lr<lr>`; checkpoints live on the
+two hours. W&B logging is off unless you pass `--wandb`. Run IDs are `<task>-lora-lr<lr>`; checkpoints live on the
 Volume under `runs/<run-id>/trainer/checkpoint-<step>`, listed with their adaptation cost in `checkpoints.json`.
 
 ## Configs (`configs/train/`)

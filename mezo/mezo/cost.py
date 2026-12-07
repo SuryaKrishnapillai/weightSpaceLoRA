@@ -13,7 +13,7 @@ class Worker:
     startup_seconds: int = 300
     scaledown_seconds: int = 2
     finalization_seconds: int = 30
-    max_timeout_seconds: int = 3600  # hard cap: no job runs longer than an hour
+    max_timeout_seconds: int = 7200  # hard cap: no job runs longer than two hours
     # https://modal.com/pricing (standard Function list rates, checked 2026-11-22)
     gpu_usd_per_second: float = 0.001097
     cpu_core_usd_per_second: float = 0.0000131

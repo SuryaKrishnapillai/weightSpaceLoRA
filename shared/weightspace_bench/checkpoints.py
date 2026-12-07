@@ -7,7 +7,7 @@
                               the base model's, exactly as Astra's forward server swapped them into vLLM
 
 <location> is either <volume>/<path> on one of the Modal volumes in VOLUMES (e.g.
-weightspace-lora-artifacts/runs/<run>/final, kavish-mezo-results/<run>/step-0001000/model) or a local path, which
+weightspace-lora-runs/runs/<run>/trainer/checkpoint-2000, weightspace-mezo-runs/<run>/step-0002000/model) or a local path, which
 the CLI uploads to the results volume first.
 """
 
@@ -17,8 +17,13 @@ from pathlib import Path
 KINDS = ("base", "peft", "full", "astra")
 
 # Volumes the evaluator mounts read-only at /vol/<name>: lora_finetune's and mezo's artifact volumes.
-VOLUMES = ("weightspace-lora-artifacts", "kavish-mezo-results")
-RESULTS_VOLUME = "weightspace-bench-results"
+# Official runs write only to the first three. The archived volumes (runs and results from before the shared training
+# protocol; see shared/archive/pre-protocol/) stay mountable read-only so old checkpoints can still be scored.
+LORA_VOLUME, MEZO_VOLUME = "weightspace-lora-runs", "weightspace-mezo-runs"
+ARCHIVED_VOLUMES = ("weightspace-lora-artifacts", "kavish-mezo-results")
+VOLUMES = (LORA_VOLUME, MEZO_VOLUME) + ARCHIVED_VOLUMES
+RESULTS_VOLUME = "weightspace-eval-results"
+ARCHIVED_RESULTS_VOLUME = "weightspace-bench-results"
 
 
 @dataclass(frozen=True)

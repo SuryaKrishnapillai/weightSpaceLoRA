@@ -13,7 +13,7 @@ import yaml
 
 ROOT = Path(__file__).parent
 SHARED = ROOT.parent / "shared"
-VOLUME_NAME = "weightspace-lora-artifacts"
+VOLUME_NAME = "weightspace-lora-runs"  # pre-protocol runs are archived on weightspace-lora-artifacts
 MOUNT = "/artifacts"
 if modal.is_local():  # refuse to deploy an image built from missing or modified data
     import sys
@@ -42,7 +42,7 @@ wandb_secrets = ([modal.Secret.from_dict({"WANDB_API_KEY": os.environ["WANDB_API
 
 
 @app.function(image=image, gpu="H100!", cpu=4, memory=16384,
-              volumes={MOUNT: volume}, secrets=wandb_secrets, timeout=60 * 60,
+              volumes={MOUNT: volume}, secrets=wandb_secrets, timeout=2 * 60 * 60,
               max_containers=4)
 def train(config, run_id, resume_from_checkpoint=""):
     import torch
@@ -142,7 +142,12 @@ def train(config, run_id, resume_from_checkpoint=""):
             nonlocal adaptation_seconds
             if torch.cuda.is_available():
                 torch.cuda.synchronize()
-            adaptation_seconds += time.monotonic() - self.step_started
+            step_seconds = time.monotonic() - self.step_started
+            adaptation_seconds += step_seconds
+            with (run_dir / "steps.jsonl").open("a") as f:  # one line per update (committed with the volume)
+                f.write(json.dumps({"step": state.global_step, "step_seconds": round(step_seconds, 4),
+                                    "adaptation_seconds": round(adaptation_seconds, 3),
+                                    "wall_seconds": round(time.monotonic() - started, 3)}) + "\n")
             if state.global_step in checkpoint_steps or state.global_step >= state.max_steps:
                 control.should_save = True
             return control
@@ -165,9 +170,11 @@ def train(config, run_id, resume_from_checkpoint=""):
         def on_save(self, args, state, control, **kwargs):
             record(state.global_step, event="checkpoint")
             checkpoint = f"trainer/checkpoint-{state.global_step}"
+            wall = time.monotonic() - started  # everything since the function started: setup, steps, dev loss, saves
             saved_checkpoints.append({"step": state.global_step, "checkpoint": checkpoint,
                                       "adaptation_seconds": round(adaptation_seconds, 3),
-                                      "adaptation_usd": round(adaptation_seconds * total_rate, 6)})
+                                      "adaptation_usd": round(adaptation_seconds * total_rate, 6),
+                                      "wall_seconds": round(wall, 3), "worker_usd": round(wall * total_rate, 6)})
             (run_dir / "checkpoints.json").write_text(json.dumps(saved_checkpoints, indent=1))
             volume.commit()
 
@@ -530,8 +537,10 @@ def train(config, run_id, resume_from_checkpoint=""):
         dev = spawn_dev_evaluation(config["task"], "peft", VOLUME_NAME,
                                    [f"runs/{run_id}/{c['checkpoint']}" for c in saved_checkpoints])
         (run_dir / "dev_evaluation.json").write_text(json.dumps({
-            **dev, "steps": trainer.state.global_step, "max_steps": config["max_steps"],
+            **dev, "steps": trainer.state.global_step, "max_steps": config["max_steps"], "completed": True,
             "adaptation_seconds": adaptation_seconds, "adaptation_usd": adaptation_seconds * total_rate,
+            "wall_seconds": time.monotonic() - started, "worker_usd": (time.monotonic() - started) * total_rate,
+            "gpu": torch.cuda.get_device_name() if torch.cuda.is_available() else None,
             "checkpoints": saved_checkpoints}, indent=1))
     finally:
         volume.commit()

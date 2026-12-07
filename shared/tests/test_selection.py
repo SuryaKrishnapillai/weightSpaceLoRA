@@ -6,23 +6,57 @@ import pytest
 from weightspace_bench import selection
 
 
-def test_candidates_from_lora_and_mezo_runs(monkeypatch):
-    files = {
-        ("weightspace-lora-artifacts", "runs/rte-lora-lr0.0001/checkpoints.json"): [
-            {"step": 125, "checkpoint": "trainer/checkpoint-125", "adaptation_usd": 0.01},
-            {"step": 250, "checkpoint": "trainer/checkpoint-250", "adaptation_usd": 0.02},
-            {"step": 250, "checkpoint": "trainer/checkpoint-250", "adaptation_usd": 0.02}],  # saved twice
-        ("kavish-mezo-results", "rte-mezo/points.json"): [
-            {"step": 0, "directory": "step-0000000", "adaptation_usd": 0.0},
-            {"step": 125, "directory": "step-0000125", "checkpoint": "model", "adaptation_usd": 0.03}],
+STEPS = [125, 250, 500, 1000, 2000]
+
+
+def _runs(lora_steps=STEPS, mezo_done=True):
+    done = {"completed": True, "steps": 2000, "max_steps": 2000, "worker_usd": 1.5}
+    return {
+        ("weightspace-lora-runs", "runs/rte-lora-lr0.0001/checkpoints.json"): [
+            {"step": s, "checkpoint": f"trainer/checkpoint-{s}", "adaptation_usd": s / 1000, "worker_usd": s / 500}
+            for s in lora_steps] + [{"step": 2000, "checkpoint": "trainer/checkpoint-2000", "adaptation_usd": 2.0}],
+        ("weightspace-lora-runs", "runs/rte-lora-lr0.0001/dev_evaluation.json"): done,
+        ("weightspace-mezo-runs", "rte-mezo/points.json"):
+            [{"step": 0, "directory": "step-0000000", "adaptation_usd": 0.0}] +
+            [{"step": s, "directory": f"step-{s:07d}", "checkpoint": "model", "adaptation_usd": s / 1000,
+              "worker_usd_after_eval": s / 500} for s in STEPS],
+        ("weightspace-mezo-runs", "rte-mezo/dev_evaluation.json"):
+            done if mezo_done else {**done, "completed": False, "steps": 1400, "stop_reason": "budget_reached"},
     }
+
+
+def test_candidates_from_complete_lora_and_mezo_runs(monkeypatch):
+    files = _runs()
     monkeypatch.setattr(selection, "_read_json", lambda volume, path: files.get((volume, path)))
-    lora = selection.candidates("peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001")
-    assert [(c["step"], c["spec"]) for c in lora] == [
-        (125, "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001/trainer/checkpoint-125"),
-        (250, "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001/trainer/checkpoint-250")]
-    mezo = selection.candidates("full:kavish-mezo-results/rte-mezo")
-    assert [(c["step"], c["spec"]) for c in mezo] == [(125, "full:kavish-mezo-results/rte-mezo/step-0000125/model")]
+    lora = selection.candidates("peft:weightspace-lora-runs/runs/rte-lora-lr0.0001")
+    assert [c["step"] for c in lora] == STEPS  # step 2000 saved twice counts once
+    assert lora[0]["spec"] == "peft:weightspace-lora-runs/runs/rte-lora-lr0.0001/trainer/checkpoint-125"
+    mezo = selection.candidates("full:weightspace-mezo-runs/rte-mezo")
+    assert [c["spec"] for c in mezo][-1] == "full:weightspace-mezo-runs/rte-mezo/step-0002000/model"
+
+
+def test_candidates_refuse_runs_cut_short(monkeypatch):
+    files = _runs(lora_steps=[125, 250, 500], mezo_done=False)
+    files.pop(("weightspace-lora-runs", "runs/rte-lora-lr0.0001/dev_evaluation.json"))
+    monkeypatch.setattr(selection, "_read_json", lambda volume, path: files.get((volume, path)))
+    with pytest.raises(SystemExit, match="not a complete protocol run"):
+        selection.candidates("peft:weightspace-lora-runs/runs/rte-lora-lr0.0001")
+    with pytest.raises(SystemExit, match="stopped at step 1400"):
+        selection.candidates("full:weightspace-mezo-runs/rte-mezo")
+    assert len(selection.candidates("full:weightspace-mezo-runs/rte-mezo", allow_incomplete=True)) == 5
+
+
+def test_check_result_refuses_stale_or_partial_files():
+    from weightspace_bench import data
+    from weightspace_bench.protocol import PROTOCOL_VERSION, describe
+
+    good = {"checkpoint": "c", "protocol": describe(), "limit": None, "items": 250,
+            "data_sha256": data.manifest()["dev"]["rte"]["ids_sha256"]}
+    selection.check_result(good, "rte_dev")
+    for bad in ({"limit": 20}, {"items": 20}, {"data_sha256": "x"},
+                {"protocol": {**describe(), "version": "old"}}):
+        with pytest.raises(SystemExit):
+            selection.check_result({**good, **bad}, "rte_dev")
 
 
 def test_pick_takes_the_best_dev_score_and_never_touches_test(monkeypatch, tmp_path):
@@ -36,6 +70,8 @@ def test_pick_takes_the_best_dev_score_and_never_touches_test(monkeypatch, tmp_p
         "summary": {"accuracy": dev[path.split("/")[1]], "mean_tokens": 1.0}} if path.endswith("rte_dev.json") else None)
     spawned = []
     monkeypatch.setattr(selection, "_spawn", lambda specs, sets: spawned.append((specs, sets)) or "fc-1")
+    monkeypatch.setattr(selection, "check_result", lambda result, set_name: None)
+    monkeypatch.setattr(selection, "_base_cached", lambda set_name: True)
     selection.cmd_pick(SimpleNamespace(study="s", no_test=False))
     study = json.loads((tmp_path / "s.json").read_text())
     assert study["selection"]["step"] == 250
@@ -93,7 +129,7 @@ def test_spawn_dev_evaluation_scores_all_checkpoints_in_one_call(monkeypatch):
             return SimpleNamespace(object_id="fc-1")
 
     monkeypatch.setattr(modal.Function, "from_name", staticmethod(lambda app, name: Fn()))
-    dev = rundev.spawn_dev_evaluation("rte", "full", "kavish-mezo-results", ["r/step-0000125/model", "r/step-0000250/model"])
+    dev = rundev.spawn_dev_evaluation("rte", "full", "weightspace-mezo-runs", ["r/step-0000125/model", "r/step-0000250/model"])
     (specs, sets, limit, outs), = calls
     assert [s["path"] for s in specs] == ["r/step-0000125/model", "r/step-0000250/model"]
     assert sets == ["rte_dev"] and limit is None and dev["outs"] == outs and len(outs) == 2

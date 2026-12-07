@@ -1,0 +1,216 @@
+{
+ "study": "rte-lora",
+ "task": "rte",
+ "dev_set": "rte_dev",
+ "runs": [
+  "peft:weightspace-lora-artifacts/runs/rte-lora-lr3e-05",
+  "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001",
+  "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0003"
+ ],
+ "candidates": [
+  {
+   "run": "peft:weightspace-lora-artifacts/runs/rte-lora-lr3e-05",
+   "spec": "peft:weightspace-lora-artifacts/runs/rte-lora-lr3e-05/trainer/checkpoint-125",
+   "out": "peft_weightspace-lora-artifacts_runs_rte-lora-lr3e-05_trainer_checkpoint-125",
+   "step": 125,
+   "adaptation_usd": 0.067918,
+   "dev": {
+    "accuracy": 0.827,
+    "mean_tokens": 2.0,
+    "delta_pp": 29.5,
+    "delta_se": 4.0,
+    "base": 0.532
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-artifacts/runs/rte-lora-lr3e-05",
+   "spec": "peft:weightspace-lora-artifacts/runs/rte-lora-lr3e-05/trainer/checkpoint-250",
+   "out": "peft_weightspace-lora-artifacts_runs_rte-lora-lr3e-05_trainer_checkpoint-250",
+   "step": 250,
+   "adaptation_usd": 0.110527,
+   "dev": {
+    "accuracy": 0.828,
+    "mean_tokens": 2.0,
+    "delta_pp": 29.6,
+    "delta_se": 4.13,
+    "base": 0.532
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-artifacts/runs/rte-lora-lr3e-05",
+   "spec": "peft:weightspace-lora-artifacts/runs/rte-lora-lr3e-05/trainer/checkpoint-375",
+   "out": "peft_weightspace-lora-artifacts_runs_rte-lora-lr3e-05_trainer_checkpoint-375",
+   "step": 375,
+   "adaptation_usd": 0.152453,
+   "dev": {
+    "accuracy": 0.821,
+    "mean_tokens": 2.0,
+    "delta_pp": 28.9,
+    "delta_se": 3.71,
+    "base": 0.532
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001",
+   "spec": "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001/trainer/checkpoint-125",
+   "out": "peft_weightspace-lora-artifacts_runs_rte-lora-lr0.0001_trainer_checkpoint-125",
+   "step": 125,
+   "adaptation_usd": 0.063338,
+   "dev": {
+    "accuracy": 0.803,
+    "mean_tokens": 2.0,
+    "delta_pp": 27.1,
+    "delta_se": 4.06,
+    "base": 0.532
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001",
+   "spec": "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001/trainer/checkpoint-250",
+   "out": "peft_weightspace-lora-artifacts_runs_rte-lora-lr0.0001_trainer_checkpoint-250",
+   "step": 250,
+   "adaptation_usd": 0.100282,
+   "dev": {
+    "accuracy": 0.828,
+    "mean_tokens": 2.0,
+    "delta_pp": 29.6,
+    "delta_se": 3.61,
+    "base": 0.532
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001",
+   "spec": "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001/trainer/checkpoint-375",
+   "out": "peft_weightspace-lora-artifacts_runs_rte-lora-lr0.0001_trainer_checkpoint-375",
+   "step": 375,
+   "adaptation_usd": 0.137743,
+   "dev": {
+    "accuracy": 0.842,
+    "mean_tokens": 2.0,
+    "delta_pp": 31.0,
+    "delta_se": 3.96,
+    "base": 0.532
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0003",
+   "spec": "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0003/trainer/checkpoint-125",
+   "out": "peft_weightspace-lora-artifacts_runs_rte-lora-lr0.0003_trainer_checkpoint-125",
+   "step": 125,
+   "adaptation_usd": 0.073502,
+   "dev": {
+    "accuracy": 0.837,
+    "mean_tokens": 2.0,
+    "delta_pp": 30.5,
+    "delta_se": 3.49,
+    "base": 0.532
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0003",
+   "spec": "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0003/trainer/checkpoint-250",
+   "out": "peft_weightspace-lora-artifacts_runs_rte-lora-lr0.0003_trainer_checkpoint-250",
+   "step": 250,
+   "adaptation_usd": 0.122566,
+   "dev": {
+    "accuracy": 0.776,
+    "mean_tokens": 2.0,
+    "delta_pp": 24.4,
+    "delta_se": 4.17,
+    "base": 0.532
+   }
+  },
+  {
+   "run": "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0003",
+   "spec": "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0003/trainer/checkpoint-375",
+   "out": "peft_weightspace-lora-artifacts_runs_rte-lora-lr0.0003_trainer_checkpoint-375",
+   "step": 375,
+   "adaptation_usd": 0.16834,
+   "dev": {
+    "accuracy": 0.844,
+    "mean_tokens": 2.0,
+    "delta_pp": 31.2,
+    "delta_se": 3.92,
+    "base": 0.532
+   }
+  }
+ ],
+ "dev_calls": [
+  {
+   "specs": [
+    "peft:weightspace-lora-artifacts/runs/rte-lora-lr3e-05/trainer/checkpoint-125",
+    "peft:weightspace-lora-artifacts/runs/rte-lora-lr3e-05/trainer/checkpoint-250",
+    "peft:weightspace-lora-artifacts/runs/rte-lora-lr3e-05/trainer/checkpoint-375",
+    "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001/trainer/checkpoint-125",
+    "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001/trainer/checkpoint-250",
+    "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001/trainer/checkpoint-375"
+   ],
+   "call": "fc-01M97QSR85YAM8B4XMV31PCYK9"
+  },
+  {
+   "specs": [
+    "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0003/trainer/checkpoint-125",
+    "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0003/trainer/checkpoint-250",
+    "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0003/trainer/checkpoint-375"
+   ],
+   "call": "fc-01M97QSRFVKN9DP3TXB0VN147C"
+  }
+ ],
+ "selection": {
+  "rule": "max dev accuracy; ties -> earlier step",
+  "run": "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0003",
+  "step": 375,
+  "spec": "peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0003/trainer/checkpoint-375",
+  "out": "peft_weightspace-lora-artifacts_runs_rte-lora-lr0.0003_trainer_checkpoint-375",
+  "dev": {
+   "accuracy": 0.844,
+   "mean_tokens": 2.0,
+   "delta_pp": 31.2,
+   "delta_se": 3.92,
+   "base": 0.532
+  },
+  "adaptation_usd": 0.16834
+ },
+ "test": {
+  "sets": [
+   "rte"
+  ],
+  "call": "fc-01M97R1BSCZ73YEC52CC3FVGR2",
+  "results": {
+   "rte": {
+    "summary": {
+     "generations": 1108,
+     "graded": 1108,
+     "mean_tokens": 2.0,
+     "median_tokens": 2.0,
+     "cut_share": 0.0,
+     "accuracy": 0.7744,
+     "failures": {
+      "wrong_answer": 250
+     }
+    },
+    "paired_vs_base": {
+     "items": 277,
+     "samples": 1108,
+     "delta_accuracy": 23.01,
+     "delta_accuracy_se": 3.85,
+     "delta_n_tokens": 0.0,
+     "delta_n_tokens_se": 0.0,
+     "wrong_to_right": 395,
+     "right_to_wrong": 140,
+     "base": {
+      "generations": 1108,
+      "graded": 1108,
+      "mean_tokens": 2.0,
+      "median_tokens": 2.0,
+      "cut_share": 0.0,
+      "accuracy": 0.5442,
+      "failures": {
+       "wrong_answer": 505
+      }
+     }
+    }
+   }
+  }
+ }
+}

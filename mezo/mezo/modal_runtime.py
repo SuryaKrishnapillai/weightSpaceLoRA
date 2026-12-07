@@ -8,7 +8,7 @@ import modal
 
 ROOT = Path(__file__).resolve().parents[1]
 SHARED = ROOT.parent / "shared"
-RESULTS_VOLUME = "kavish-mezo-results"
+RESULTS_VOLUME = "weightspace-mezo-runs"  # pre-protocol runs are archived on kavish-mezo-results
 
 if modal.is_local():  # refuse to build an image from missing or modified data
     from .shared_data import TASKS, data

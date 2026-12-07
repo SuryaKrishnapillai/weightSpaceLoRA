@@ -1,4 +1,4 @@
-"""Preview or launch one MeZO run on the deployed Modal app (H100, at most one hour).
+"""Preview or launch MeZO runs on the deployed Modal app (H100, at most two hours each).
 
     uv run modal deploy qwen_mezo_app.py                                   # once, and after changing mezo/
     uv run python qwen_mezo_app.py configs/rte.json                        # preview: config and cost plan
@@ -6,7 +6,7 @@
     uv run python qwen_mezo_app.py configs/rte.json --learning-rate 1e-7 --epsilon 1e-3 --launch   # a single run
 
 The launch spawns the job on the deployed app, so nothing local can cancel it; it runs until it finishes, stops
-early, or hits the 1-hour cap. Checkpoints land on the kavish-mezo-results volume under <run id>/step-NNNNNNN/model.
+or hits the 2-hour cap. Checkpoints land on the weightspace-mezo-runs volume under <run id>/step-NNNNNNN/model.
 """
 
 import argparse

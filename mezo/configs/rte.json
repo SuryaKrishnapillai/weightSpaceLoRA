@@ -18,7 +18,7 @@
     "epochs": 1000
   },
   "seed": 182,
-  "budget_usd": 4.0,
+  "budget_usd": 8.6,
   "eval_steps": 125,
   "dev_loss": true,
   "checkpoint_steps": [

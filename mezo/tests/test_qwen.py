@@ -25,7 +25,7 @@ def test_plan_charges_all_resources_and_reserves_overhead():
     assert plan["timeout_seconds"] == 843 - 302
     assert plan["execution_seconds"] < plan["timeout_seconds"]
     assert plan["scheduled_compute_usd"] <= 1.0
-    assert WORKER.plan(100.0)["timeout_seconds"] == 3600  # never more than an hour
+    assert WORKER.plan(100.0)["timeout_seconds"] == 7200  # never more than two hours
     with pytest.raises(ValueError, match="too small"):
         WORKER.plan(0.3)
 
@@ -184,7 +184,7 @@ def test_checkpoints_at_scheduled_steps_and_the_last_then_one_dev_evaluation(mon
     assert [p["step"] for p in points] == [0, 2, 3, 4, 5, 6, 7]
     assert [p["step"] for p in points if p.get("checkpoint")] == [3, 5, 7]
     dev = json.loads((out / "dev_evaluation.json").read_text())
-    assert SPAWNED == [("rte", "full", "kavish-mezo-results",
+    assert SPAWNED == [("rte", "full", "weightspace-mezo-runs",
                         ["run/step-0000003/model", "run/step-0000005/model", "run/step-0000007/model"])]
     assert [c["step"] for c in dev["checkpoints"]] == [3, 5, 7]
     assert status["status"] == "step_limit" and status["steps"] == 7

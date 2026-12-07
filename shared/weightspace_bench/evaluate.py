@@ -2,8 +2,8 @@
 
     cd shared
     uv run modal run -m weightspace_bench.evaluate --checkpoint base
-    uv run modal run -m weightspace_bench.evaluate --checkpoint peft:weightspace-lora-artifacts/runs/<run>/final
-    uv run modal run -m weightspace_bench.evaluate --checkpoint full:kavish-mezo-results/<run>/step-0001000/model
+    uv run modal run -m weightspace_bench.evaluate --checkpoint peft:weightspace-lora-runs/runs/<run>/trainer/checkpoint-2000
+    uv run modal run -m weightspace_bench.evaluate --checkpoint full:weightspace-mezo-runs/<run>/step-0002000/model
     uv run modal run -m weightspace_bench.evaluate --checkpoint astra:/path/to/edits/<hash>/edited.safetensors
     options: --sets gsm8k,ifeval,smoltalk,concise (held-out; the default) or gsm8k_dev,ifeval_dev,concise_dev
              (validation, for tuning); groups: superglue (boolq,cb,copa,rte,wic,wsc), superglue_dev   --out <name>   --limit N (first N items; smoke tests only)
@@ -22,6 +22,7 @@ The base model's full-set records are cached at base/<PROTOCOL_VERSION>/<set>.js
 import gzip
 import hashlib
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -36,6 +37,17 @@ ROOT = Path(__file__).resolve().parents[1]
 IFEVAL_GRADER = ("instruction_following_eval @ git+https://github.com/josejg/instruction_following_eval"
                  "@0c495b2f95155e8b10acb919ae283bfb4d5be6e2")
 
+def _deploy_code_version() -> dict:
+    """At deploy time: the git commit being deployed and whether the tree had uncommitted changes."""
+    import subprocess
+
+    def git(*args):
+        return subprocess.run(["git", *args], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+
+    return {"commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain"))}
+
+
+_VERSION = _deploy_code_version() if modal.is_local() else {}
 app = modal.App("weightspace-bench-eval")
 # Cost of an evaluation (validation counts toward a method's cost): the H100 worker below at Modal list prices
 # (GPU + 4 CPU cores + 32 GiB), the same rates as the training workers.
@@ -59,7 +71,8 @@ image = (
     )
     # in-process engine core (engines.load_vllm), offline like the sandbox
     .env({"NLTK_DATA": "/opt/nltk_data", "VLLM_ENABLE_V1_MULTIPROCESSING": "0", "HF_HUB_OFFLINE": "1",
-          "TRANSFORMERS_OFFLINE": "1"})
+          "TRANSFORMERS_OFFLINE": "1", "WSB_CODE_COMMIT": _VERSION.get("commit", ""),
+          "WSB_CODE_DIRTY": str(_VERSION.get("dirty", ""))})
     .add_local_file(str(ROOT / "data" / "manifest.json"), "/root/data/manifest.json")
     .add_local_dir(str(ROOT / "data" / "local" / "test"), "/root/data/local/test")
     .add_local_dir(str(ROOT / "data" / "local" / "practice"), "/root/data/local/practice")  # for the *_dev sets
@@ -77,18 +90,29 @@ def _peft_rank(path: str) -> int:
     return int(config["r"])
 
 
-def _load_full(llm, path: str) -> None:
+def _load_full(llm, path: str) -> dict:
     """Swap a full checkpoint's weights (every tensor, any float dtype) into a running engine, so several full
-    checkpoints share one engine startup. vLLM's loader casts to the engine dtype and fuses q/k/v and gate/up."""
+    checkpoints share one engine startup. vLLM's loader casts to the engine dtype and fuses q/k/v and gate/up.
+    Every engine parameter must be overwritten (so nothing carries over from the previous checkpoint); returns a
+    fingerprint of the source weights for the result file."""
+    import torch
     from safetensors.torch import load_file
 
     items = [(name, tensor) for f in sorted(Path(path).glob("*.safetensors")) for name, tensor in load_file(str(f)).items()]
     if not items:
         raise FileNotFoundError(f"no *.safetensors in {path}")
-    loaded = llm.apply_model(lambda model: model.load_weights(iter(items)))
-    if not any(loaded):
-        raise RuntimeError(f"vLLM loaded none of {[n for n, _ in items][:5]}")
+
+    def load(model):
+        loaded = set(model.load_weights(iter(items)) or ())
+        return sorted({name for name, _ in model.named_parameters()} - loaded)
+
+    missing = llm.apply_model(load)[0]
+    if [m for m in missing if "lm_head" not in m]:  # a tied lm_head is the embedding, which is loaded
+        raise RuntimeError(f"{path}: these engine parameters were not overwritten: {missing[:10]}")
     llm.reset_prefix_cache()
+    return {"source_tensors": len(items), "source_dtype": str(items[0][1].dtype),
+            "source_l2": round(float(torch.sqrt(sum(t.double().pow(2).sum() for _, t in items))), 6),
+            "engine_parameters_not_overwritten": missing}
 
 
 def _engine(ckpt: Checkpoint, max_rank: int = 0):
@@ -171,7 +195,7 @@ def _ungz(blob: bytes) -> list[dict]:
     return [json.loads(line) for line in gzip.decompress(blob).decode().split("\n") if line.strip()]
 
 
-@app.function(image=image, gpu="H100!", cpu=4, memory=32768, volumes=volumes, timeout=60 * 60)
+@app.function(image=image, gpu="H100!", cpu=4, memory=32768, volumes=volumes, timeout=2 * 60 * 60)
 def evaluate(specs: list[dict], sets: list[str], limit: int | None, outs: list[str]) -> dict:
     """Score one checkpoint, or several of one kind in one engine (PEFT: one LoRARequest each; full: weights swapped
     in turn), on each set: the engine starts once per call."""
@@ -191,18 +215,17 @@ def evaluate(specs: list[dict], sets: list[str], limit: int | None, outs: list[s
     results = {}
     for index, (ckpt, out) in enumerate(zip(ckpts, outs, strict=True)):
         lora_request = None
-        if ckpt.kind == "full":
-            _load_full(llm, ckpt.remote_path)
+        weights = _load_full(llm, ckpt.remote_path) if ckpt.kind == "full" else None
         if ckpt.kind == "peft":
             from vllm.lora.request import LoRARequest
 
             lora_request = LoRARequest(f"adapter{index}", index + 1, ckpt.remote_path)
-        results[out] = _score(llm, tok, ckpt, lora_request, sets, limit, out, clock)
+        results[out] = _score(llm, tok, ckpt, lora_request, sets, limit, out, clock, weights)
     return results
 
 
 def _score(llm, tok, ckpt: Checkpoint, lora_request, sets: list[str], limit: int | None, out: str,
-           clock: list[float] | None = None) -> dict:
+           clock: list[float] | None = None, weights: dict | None = None) -> dict:
     from .protocol import describe
     from .tasks import get_task, paired, summarize
 
@@ -226,7 +249,10 @@ def _score(llm, tok, ckpt: Checkpoint, lora_request, sets: list[str], limit: int
                     if r["key"] in keys and r["sample"] < EVAL_SETS[set_name].samples]
             pair = paired(task, base, records) | {"base": summarize(task, base)}
         result = {"set": set_name, "checkpoint": ckpt.label(), "protocol": describe(), "data_sha256": data_sha,
-                  "items": len(items), "limit": limit, "summary": summarize(task, records), "paired_vs_base": pair}
+                  "items": len(items), "limit": limit, "summary": summarize(task, records), "paired_vs_base": pair,
+                  **({"weights": weights} if weights else {}),
+                  "code_version": {"commit": os.environ.get("WSB_CODE_COMMIT"), "dirty": os.environ.get("WSB_CODE_DIRTY")},
+                  "gpu": __import__("torch").cuda.get_device_name()}
         if clock is not None:  # time since the previous set ended (the first set also carries container and engine
             now = time.time()  # startup); image pulls before Python starts aren't measured, so this slightly undercounts
             result["cost"] = {"seconds": round(now - clock[0], 1), "usd": round((now - clock[0]) * USD_PER_SECOND, 4),

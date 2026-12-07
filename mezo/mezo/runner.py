@@ -97,6 +97,7 @@ def execute(raw_config: dict, plan: dict, directory: str, commit, *, started: fl
                 "worker_usd_before_eval": (before - started) * rate,
                 "worker_usd_after_eval": (after - started) * rate,
                 "eval_seconds": after - before,
+                "wall_seconds": after - started,  # everything since the function started, through this evaluation
             }
             artifacts.record_evaluation(point, results, model=model,
                                         checkpoint=checkpoint if save_checkpoint else None)
@@ -151,7 +152,9 @@ def execute(raw_config: dict, plan: dict, directory: str, commit, *, started: fl
                 examples_seen = trainer.examples_seen
                 adaptation_usd = adaptation_seconds * rate
                 record = {
-                    "step": steps, "adaptation_usd": adaptation_usd,
+                    "step": steps, "step_seconds": round(last_step_seconds, 4),
+                    "adaptation_seconds": round(adaptation_seconds, 3), "adaptation_usd": adaptation_usd,
+                    "wall_seconds": round(time.monotonic() - started, 3),
                     "training_examples_seen": examples_seen,
                     "estimated_worker_usd": (time.monotonic() - started) * rate, **stats,
                 }
@@ -167,9 +170,15 @@ def execute(raw_config: dict, plan: dict, directory: str, commit, *, started: fl
         saved = [p for p in artifacts.points if p.get("checkpoint")]
         dev = spawn_dev_evaluation(config.data.task, "full" if checkpoint == "model" else "peft", RESULTS_VOLUME,
                                    [f"{output.name}/{p['directory']}/{p['checkpoint']}" for p in saved])
-        write_json(output / "dev_evaluation.json", {**dev, "steps": steps,
-                                                    "checkpoints": [{"step": p["step"], "adaptation_usd": p["adaptation_usd"]}
-                                                                    for p in saved]})
+        wall = time.monotonic() - started
+        write_json(output / "dev_evaluation.json", {
+            **dev, "steps": steps, "max_steps": config.training.max_steps, "completed": reason == "step_limit",
+            "stop_reason": reason, "wall_seconds": wall, "worker_usd": wall * rate,
+            "adaptation_seconds": adaptation_seconds, "adaptation_usd": adaptation_seconds * rate,
+            "gpu": torch.cuda.get_device_name() if torch.cuda.is_available() else None,
+            "checkpoints": [{"step": p["step"], "adaptation_usd": p["adaptation_usd"],
+                             "worker_usd": p["worker_usd_after_eval"], "wall_seconds": p["wall_seconds"]}
+                            for p in saved]})
         return status(reason, dev_evaluation=dev)
     except EvaluationDeadline:
         return status("evaluation_timeout")

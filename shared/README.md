@@ -108,7 +108,7 @@ Every reported LoRA and MeZO number follows the same rules, so the two differ on
 
 - **Data:** train on the task's `train` split (practice pool minus dev). Never retrain on train + dev.
 - **Machine and cost:** one H100 at Modal list prices; `adaptation_usd` counts only time inside optimizer steps
-  (setup and validation excluded). No job runs longer than an hour.
+  (setup and validation excluded). No job runs longer than two hours.
 - **Batch size and objective:** 16 examples per update; next-token cross-entropy on the reference completion only
   (prompt and padding masked), chat template with thinking off.
 - **Length and checkpoints:** every run trains 2,000 updates and saves checkpoints at 125, 250, 500, 1,000 and
@@ -123,12 +123,19 @@ Every reported LoRA and MeZO number follows the same rules, so the two differ on
   draws 4 instead of 8. TriviaQA compaction is selected on `concise_accuracy` (correct and at most 32 tokens);
   any-length accuracy and the share of answers within 32 tokens are recorded too.
 - **Cost:** a method's cost is its whole study: training of every run plus every dev evaluation (validation
-  counts), at H100 list prices. Each evaluation records its own cost (`cost` in its result), including container
+  counts), at H100 list prices. Training is reported two ways: time inside optimizer steps only, and the whole
+  training job (setup, model load, dev-loss passes, checkpoint writes), which is what was billed. Each run also logs
+  per-step time (`steps.jsonl` / `training.jsonl`) and wall time and cost at every checkpoint. Each evaluation records its own cost (`cost` in its result), including container
   and engine startup; `selection.py pick` totals them.
 - **Uncertainty:** every score carries a standard error over items (`<metric>_se`): each item's samples are averaged
   first, since they share a prompt, then SE = sd(item means) / sqrt(items). Changes vs base use the same convention on
   per-item paired differences. These cover test-item sampling only, not training-seed variance.
 - **One seed** per configuration (seed 182), a stated limitation.
+- **Integrity checks in `selection.py`:** a run enters selection only if it completed all 2,000 updates and saved
+  every protocol checkpoint; a result file counts only if it is a full, current-protocol score of the right data
+  (protocol version, samples per item, item count, data hash); test results must pair against base results.
+- **Storage:** official runs write to the `weightspace-lora-runs`, `weightspace-mezo-runs` and
+  `weightspace-eval-results` volumes; everything earlier is archived (`archive/README.md`).
 
 | | LoRA (`lora_finetune/`) | MeZO (`mezo/`) |
 |---|---|---|
@@ -141,13 +148,14 @@ Every reported LoRA and MeZO number follows the same rules, so the two differ on
 
 ```bash
 uv run python -m weightspace_bench.selection dev --study rte-lora --task rte \
-    --runs peft:weightspace-lora-artifacts/runs/rte-lora-lr3e-05 peft:weightspace-lora-artifacts/runs/rte-lora-lr0.0001 ...
+    --runs peft:weightspace-lora-runs/runs/rte-lora-lr3e-05-final peft:weightspace-lora-runs/runs/rte-lora-lr0.0001-final ...
+uv run python -m weightspace_bench.selection base --task rte             # once per task: base dev + test records
 uv run python -m weightspace_bench.selection pick --study rte-lora        # best by dev score, then test on it
 uv run python -m weightspace_bench.selection report --study rte-lora      # test result of the pick
 ```
 
 `dev` gathers a study's runs and scores any checkpoint their training jobs haven't already scored. MeZO runs are
-`full:kavish-mezo-results/<run id>`. The study file `results/studies/<study>.json` keeps every candidate's dev score and cost, the pick and the test result.
+`full:weightspace-mezo-runs/<run id>`. The study file `results/studies/<study>.json` keeps every candidate's dev score and cost, the pick and the test result.
 
 ## Protocol (`weightspace_bench/protocol.py`, version `astra-v1`)
 
@@ -168,15 +176,16 @@ uv run python -m weightspace_bench.selection report --study rte-lora      # test
 | Spec | For |
 |---|---|
 | `base` | the unmodified model (run once; later runs pair against it) |
-| `peft:<location>` | `lora_finetune/` adapters, e.g. `peft:weightspace-lora-artifacts/runs/<run>/final` |
-| `full:<location>` | full-parameter checkpoints, e.g. MeZO `full:kavish-mezo-results/<run>/step-…/model` |
+| `peft:<location>` | `lora_finetune/` adapters, e.g. `peft:weightspace-lora-runs/runs/<run>/trainer/checkpoint-2000` |
+| `full:<location>` | full-parameter checkpoints, e.g. MeZO `full:weightspace-mezo-runs/<run>/step-…/model` |
 | `astra:<location>` | an Astra `edited.safetensors`. Its tensors are swapped into the running vLLM engine, as Astra's forward server did |
 
 `--sets` defaults to the held-out sets (`gsm8k,ifeval,smoltalk,concise`). Use `gsm8k_dev,ifeval_dev,concise_dev` for
 tuning and checkpoint selection. Run `--checkpoint base --sets gsm8k_dev,…` once to get paired deltas on dev too.
 
-`<location>` is `<volume>/<path>` on `weightspace-lora-artifacts` or `kavish-mezo-results`, or a local path. Local
-paths are uploaded to the `weightspace-bench-results` volume first. Other options: `--sets gsm8k,ifeval,smoltalk,concise`,
+`<location>` is `<volume>/<path>` on `weightspace-lora-runs` or `weightspace-mezo-runs` (or the archived
+`weightspace-lora-artifacts` / `kavish-mezo-results`), or a local path. Local paths are uploaded to the
+`weightspace-eval-results` volume first. Other options: `--sets gsm8k,ifeval,smoltalk,concise`,
 `--out <name>`, and `--limit N` (first N items, for smoke tests only; never cached as base).
 
 Results land in `results/<out>/<set>.json`. Each file holds the summary, the paired change vs base, the full

@@ -27,7 +27,7 @@ updates (RTE dev 56.7% after 250, vs 72-76% for the others), which also gives Me
 - **`eval_steps`, `checkpoint_steps`:** dev loss every `eval_steps` updates (and at step 0); weights saved at
   `checkpoint_steps` and the last update. When training ends the job spawns one evaluator call that scores every
   checkpoint on the dev set (`dev_evaluation.json` records it).
-- **`budget_usd`:** sets the Modal timeout, which never exceeds an hour.
+- **`budget_usd`:** sets the Modal timeout, which never exceeds two hours.
 - **Model:** `model` must be the shared protocol's Qwen3-0.6B revision.
 
 ## Launch
@@ -40,7 +40,7 @@ uv run python qwen_mezo_app.py configs/rte.json --sweep                       # 
 uv run python qwen_mezo_app.py configs/rte.json --sweep --launch              # one full run per grid pair
 ```
 
-Launches spawn on the deployed app, so closing the terminal doesn't stop them. Pick the reported (pair, checkpoint) with `weightspace_bench.selection` (runs are `full:kavish-mezo-results/<run id>`).
+Launches spawn on the deployed app, so closing the terminal doesn't stop them. Pick the reported (pair, checkpoint) with `weightspace_bench.selection` (runs are `full:weightspace-mezo-runs/<run id>`).
 
 ## Cost curve and run outputs
 
