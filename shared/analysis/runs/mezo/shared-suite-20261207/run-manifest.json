@@ -1,0 +1,2456 @@
+{
+  "repository": "https://github.com/Apgoldberg1/weightSpaceLoRA",
+  "source_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+  "run_date_utc": "2026-12-07",
+  "experiment": "CS182 shared benchmark suite, full-parameter MeZO",
+  "study_controllers": {
+    "boolq-rte-mezo-20261207T1920Z": {
+      "app_id": "ap-sXNZvFq47ImKOnf8iAKEYW",
+      "call_id": "fc-01M98ZBB0AMBEGJR2KVM4CB7GB"
+    },
+    "boolq-rte-mezo-20261207T1920Z-eval-recovery": {
+      "app_id": "ap-8ZUOCEwwJgysYr9I0EaJOx",
+      "call_id": "fc-01M98ZGYK8D1SV8Z1EE3J2WS2B"
+    },
+    "mezo-remaining-20261207T1950Z": {
+      "app_id": "ap-JUmYYlC2bdjLTARWQcOE4F",
+      "call_id": "fc-01M990VRTAGQ5HHVYDXBCNHHPB"
+    }
+  },
+  "modal_client_version": "1.6.3",
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "gpu_request": "H100!",
+  "training": {
+    "optimizer": "MeZO in-place two-point SPSA with seed replay",
+    "train_seed": 182,
+    "noise_rng_seed": 183,
+    "split": "train",
+    "batch_size": 16,
+    "batch_order": "seeded shuffle per epoch",
+    "objective": "completion-only next-token cross entropy",
+    "stored_dtype": "float32",
+    "matmul_precision": "high",
+    "mode": "eval with no grad",
+    "max_updates": 2000,
+    "transformers_observed_versions": [
+      "5.20.2"
+    ],
+    "grid_lr_epsilon": [
+      [
+        1e-06,
+        0.001
+      ],
+      [
+        1e-07,
+        0.001
+      ],
+      [
+        1e-07,
+        0.0003
+      ]
+    ],
+    "dev_updates": [
+      10,
+      25,
+      50,
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900,
+      1000,
+      1100,
+      1200,
+      1300,
+      1400,
+      1500,
+      1600,
+      1700,
+      1800,
+      1900,
+      2000
+    ],
+    "patience_starts_at_update": 100,
+    "patience": 3,
+    "selection": "max dev primary correct generations, ties by earliest update, then grid order",
+    "weight_retention": "best checkpoint only per trial",
+    "refit_after_selection": false
+  },
+  "shared_generation": {
+    "version": "astra-v1",
+    "model": "Qwen/Qwen3-0.6B",
+    "model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "enable_thinking": false,
+    "sampling": {
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0
+    },
+    "vllm": "0.33.0",
+    "engine": {
+      "dtype": "bfloat16",
+      "max_model_len": 16384,
+      "seed": 0,
+      "enable_prefix_caching": false,
+      "gpu_memory_utilization": 0.55
+    },
+    "eval_sets": {
+      "gsm8k": {
+        "name": "gsm8k",
+        "task": "gsm8k",
+        "samples": 4,
+        "max_tokens": 4096,
+        "dev": false
+      },
+      "ifeval": {
+        "name": "ifeval",
+        "task": "ifeval",
+        "samples": 8,
+        "max_tokens": 2048,
+        "dev": false
+      },
+      "smoltalk": {
+        "name": "smoltalk",
+        "task": "ifeval",
+        "samples": 8,
+        "max_tokens": 2048,
+        "dev": false
+      },
+      "concise": {
+        "name": "concise",
+        "task": "concise",
+        "samples": 1,
+        "max_tokens": 1024,
+        "dev": false
+      },
+      "gsm8k_dev": {
+        "name": "gsm8k_dev",
+        "task": "gsm8k",
+        "samples": 4,
+        "max_tokens": 4096,
+        "dev": true
+      },
+      "ifeval_dev": {
+        "name": "ifeval_dev",
+        "task": "ifeval",
+        "samples": 4,
+        "max_tokens": 2048,
+        "dev": true
+      },
+      "concise_dev": {
+        "name": "concise_dev",
+        "task": "concise",
+        "samples": 1,
+        "max_tokens": 1024,
+        "dev": true
+      },
+      "boolq": {
+        "name": "boolq",
+        "task": "boolq",
+        "samples": 4,
+        "max_tokens": 256,
+        "dev": false
+      },
+      "cb": {
+        "name": "cb",
+        "task": "cb",
+        "samples": 4,
+        "max_tokens": 256,
+        "dev": false
+      },
+      "copa": {
+        "name": "copa",
+        "task": "copa",
+        "samples": 4,
+        "max_tokens": 256,
+        "dev": false
+      },
+      "rte": {
+        "name": "rte",
+        "task": "rte",
+        "samples": 4,
+        "max_tokens": 256,
+        "dev": false
+      },
+      "wic": {
+        "name": "wic",
+        "task": "wic",
+        "samples": 4,
+        "max_tokens": 256,
+        "dev": false
+      },
+      "wsc": {
+        "name": "wsc",
+        "task": "wsc",
+        "samples": 4,
+        "max_tokens": 256,
+        "dev": false
+      },
+      "boolq_dev": {
+        "name": "boolq_dev",
+        "task": "boolq",
+        "samples": 4,
+        "max_tokens": 256,
+        "dev": true
+      },
+      "cb_dev": {
+        "name": "cb_dev",
+        "task": "cb",
+        "samples": 4,
+        "max_tokens": 256,
+        "dev": true
+      },
+      "copa_dev": {
+        "name": "copa_dev",
+        "task": "copa",
+        "samples": 4,
+        "max_tokens": 256,
+        "dev": true
+      },
+      "rte_dev": {
+        "name": "rte_dev",
+        "task": "rte",
+        "samples": 4,
+        "max_tokens": 256,
+        "dev": true
+      },
+      "wic_dev": {
+        "name": "wic_dev",
+        "task": "wic",
+        "samples": 4,
+        "max_tokens": 256,
+        "dev": true
+      },
+      "wsc_dev": {
+        "name": "wsc_dev",
+        "task": "wsc",
+        "samples": 4,
+        "max_tokens": 256,
+        "dev": true
+      },
+      "mmlu": {
+        "name": "mmlu",
+        "task": "mmlu",
+        "samples": 1,
+        "max_tokens": 1024,
+        "dev": false
+      }
+    },
+    "max_concise_tokens": 32,
+    "seed": "sha256(f'{item_id}/{sample}')[:8] as int"
+  },
+  "five_shot_likelihood": {
+    "dataset": "cais/mmlu",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "split_sizes": {
+      "dev": 285,
+      "validation": 1531,
+      "test": 14042
+    },
+    "torch": "2.15.0",
+    "transformers": "5.22.1",
+    "datasets": "5.1.0",
+    "dtype": "bfloat16",
+    "batch_size": 32,
+    "prompt_and_scoring_code": "source/mezo/priority_mmlu.py",
+    "subject_filter": "base validation accuracy strictly greater than 30%",
+    "subjects": [
+      "astronomy",
+      "business_ethics",
+      "clinical_knowledge",
+      "college_biology",
+      "college_computer_science",
+      "college_mathematics",
+      "college_medicine",
+      "college_physics",
+      "computer_security",
+      "conceptual_physics",
+      "econometrics",
+      "electrical_engineering",
+      "elementary_mathematics",
+      "global_facts",
+      "high_school_biology",
+      "high_school_chemistry",
+      "high_school_computer_science",
+      "high_school_european_history",
+      "high_school_geography",
+      "high_school_government_and_politics",
+      "high_school_macroeconomics",
+      "high_school_microeconomics",
+      "high_school_psychology",
+      "high_school_statistics",
+      "high_school_us_history",
+      "high_school_world_history",
+      "human_aging",
+      "human_sexuality",
+      "international_law",
+      "jurisprudence",
+      "logical_fallacies",
+      "machine_learning",
+      "management",
+      "marketing",
+      "medical_genetics",
+      "miscellaneous",
+      "moral_disputes",
+      "nutrition",
+      "philosophy",
+      "prehistory",
+      "professional_accounting",
+      "professional_law",
+      "professional_medicine",
+      "professional_psychology",
+      "public_relations",
+      "security_studies",
+      "sociology",
+      "us_foreign_policy",
+      "virology",
+      "world_religions"
+    ],
+    "filtered_test_items": 12265
+  },
+  "tasks": {
+    "gsm8k": {
+      "primary": "accuracy",
+      "heldout_sets": [
+        "gsm8k"
+      ],
+      "train_examples": 6969,
+      "dev_examples": 500,
+      "winner": {
+        "task": "gsm8k",
+        "trial": 3,
+        "learning_rate": 1e-07,
+        "epsilon": 0.0003,
+        "step": 300,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 50,
+          "primary_hits": 1390,
+          "primary": "accuracy",
+          "dev_sha256": "836d0451a7e418acbc656c1d0db8ab77574985679ca82b0dd0131396ebd74ea4",
+          "summary": {
+            "generations": 2000,
+            "graded": 2000,
+            "mean_tokens": 259.0,
+            "median_tokens": 239.0,
+            "cut_share": 0.0005,
+            "accuracy": 0.695,
+            "items": 500,
+            "accuracy_se": 0.0166,
+            "failures": {
+              "cut_at_max_tokens": 1,
+              "no_answer_finished": 2,
+              "wrong_answer": 607
+            }
+          },
+          "adaptation_usd": 0.020643644500572204,
+          "worker_usd": 0.3508437787650331
+        },
+        "checkpoint": "mezo-remaining-20261207T1950Z/gsm8k-grid3/best",
+        "parameters": 596049920,
+        "training_examples": 6969,
+        "worker_usd": 0.5709975773237265,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      }
+    },
+    "ifeval": {
+      "primary": "accuracy",
+      "heldout_sets": [
+        "ifeval",
+        "smoltalk"
+      ],
+      "train_examples": 31136,
+      "dev_examples": 500,
+      "winner": {
+        "task": "ifeval",
+        "trial": 1,
+        "learning_rate": 1e-06,
+        "epsilon": 0.001,
+        "step": 300,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 25,
+          "primary_hits": 1449,
+          "primary": "accuracy",
+          "dev_sha256": "484971e6fe44c37260f89121fd0f98c3de6aadd2c461b2cc7c9e3e2d4b04ffb4",
+          "summary": {
+            "generations": 2000,
+            "graded": 2000,
+            "mean_tokens": 135.6,
+            "median_tokens": 78.0,
+            "cut_share": 0.014,
+            "accuracy": 0.7245,
+            "instruction_accuracy": 0.9049,
+            "items": 500,
+            "accuracy_se": 0.0169,
+            "instruction_accuracy_se": 0.0066,
+            "failures": {
+              "cut_at_max_tokens": 22,
+              "instruction_not_followed": 529
+            },
+            "compliance_by_instruction": {
+              "change_case:english_lowercase": "277/308",
+              "detectable_content:number_placeholders": "482/492",
+              "detectable_content:postscript": "443/452",
+              "detectable_format:json_format": "4/4",
+              "detectable_format:multiple_sections": "119/136",
+              "detectable_format:number_bullet_lists": "642/716",
+              "detectable_format:number_highlighted_sections": "186/248",
+              "detectable_format:title": "442/468",
+              "keywords:existence": "691/740",
+              "keywords:forbidden_words": "102/112",
+              "keywords:frequency": "504/564",
+              "keywords:letter_frequency": "36/40",
+              "length_constraints:number_paragraphs": "86/200",
+              "length_constraints:number_sentences": "781/872",
+              "length_constraints:number_words": "431/492",
+              "punctuation:no_comma": "0/4",
+              "startend:end_checker": "229/272",
+              "startend:quotation": "0/4"
+            }
+          },
+          "adaptation_usd": 0.01467849813804352,
+          "worker_usd": 0.29769163430013
+        },
+        "checkpoint": "mezo-remaining-20261207T1950Z/ifeval-grid1/best",
+        "parameters": 596049920,
+        "training_examples": 31136,
+        "worker_usd": 0.6220429934790608,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      }
+    },
+    "concise": {
+      "primary": "concise_accuracy",
+      "heldout_sets": [
+        "concise"
+      ],
+      "train_examples": 7500,
+      "dev_examples": 500,
+      "winner": {
+        "task": "concise",
+        "trial": 2,
+        "learning_rate": 1e-07,
+        "epsilon": 0.001,
+        "step": 800,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 500,
+          "primary_hits": 58,
+          "primary": "concise_accuracy",
+          "dev_sha256": "c0c2bf3c325cd92f42d2fef96e9305ff84edbd2c712e0d92feced1a3f75f63db",
+          "summary": {
+            "generations": 500,
+            "graded": 500,
+            "mean_tokens": 25.5,
+            "median_tokens": 20.5,
+            "cut_share": 0.0,
+            "concise_accuracy": 0.116,
+            "accuracy": 0.124,
+            "short_share": 0.818,
+            "items": 500,
+            "concise_accuracy_se": 0.0143,
+            "accuracy_se": 0.0148,
+            "short_share_se": 0.0173,
+            "failures": {
+              "correct_but_long": 4,
+              "wrong_answer": 438
+            }
+          },
+          "adaptation_usd": 0.06617785250851532,
+          "worker_usd": 0.5557446604510416
+        },
+        "checkpoint": "mezo-remaining-20261207T1950Z/concise-grid2/best",
+        "parameters": 596049920,
+        "training_examples": 7500,
+        "worker_usd": 0.6444019662121541,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      }
+    },
+    "boolq": {
+      "primary": "accuracy",
+      "heldout_sets": [
+        "boolq"
+      ],
+      "train_examples": 8926,
+      "dev_examples": 500,
+      "winner": {
+        "task": "boolq",
+        "trial": 1,
+        "learning_rate": 1e-06,
+        "epsilon": 0.001,
+        "step": 300,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 50,
+          "correct": 1416,
+          "dev_sha256": "0186406784ada9968b9e93605f88f304264cf21c68ad9e49c864ea726f36573a",
+          "summary": {
+            "generations": 2000,
+            "graded": 2000,
+            "mean_tokens": 2.0,
+            "median_tokens": 2.0,
+            "cut_share": 0.0,
+            "accuracy": 0.708,
+            "items": 500,
+            "accuracy_se": 0.0176,
+            "failures": {
+              "wrong_answer": 584
+            }
+          },
+          "adaptation_usd": 0.019995722807976728,
+          "worker_usd": 0.3070767677951232
+        },
+        "checkpoint": "boolq-rte-mezo-20261207T1920Z/boolq-grid1/best",
+        "parameters": 596049920,
+        "training_examples": 8926,
+        "worker_usd": 0.455057768416613,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      }
+    },
+    "rte": {
+      "primary": "accuracy",
+      "heldout_sets": [
+        "rte"
+      ],
+      "train_examples": 2240,
+      "dev_examples": 250,
+      "winner": {
+        "task": "rte",
+        "trial": 3,
+        "learning_rate": 1e-07,
+        "epsilon": 0.0003,
+        "step": 500,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 200,
+          "correct": 760,
+          "dev_sha256": "7d7d8c42e81f77e2780f0d3960156a646070effd6fa4c0c057fa3b8ec5fa0d4d",
+          "summary": {
+            "generations": 1000,
+            "graded": 1000,
+            "mean_tokens": 2.0,
+            "median_tokens": 2.0,
+            "cut_share": 0.0,
+            "accuracy": 0.76,
+            "items": 250,
+            "accuracy_se": 0.0222,
+            "failures": {
+              "wrong_answer": 240
+            }
+          },
+          "adaptation_usd": 0.05411774229188012,
+          "worker_usd": 0.36662262232105947
+        },
+        "checkpoint": "boolq-rte-mezo-20261207T1920Z/rte-grid3/best",
+        "parameters": 596049920,
+        "training_examples": 2240,
+        "worker_usd": 0.4804794117698601,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      }
+    }
+  },
+  "effective_trial_configs": {
+    "gsm8k-grid1": {
+      "training_call_id": "fc-01M990WA5WZVQZJC51CNK04TJP",
+      "status": {
+        "task": "gsm8k",
+        "trial": 1,
+        "learning_rate": 1e-06,
+        "epsilon": 0.001,
+        "step": 400,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 100,
+          "primary_hits": 1387,
+          "primary": "accuracy",
+          "dev_sha256": "836d0451a7e418acbc656c1d0db8ab77574985679ca82b0dd0131396ebd74ea4",
+          "summary": {
+            "generations": 2000,
+            "graded": 2000,
+            "mean_tokens": 246.8,
+            "median_tokens": 228.0,
+            "cut_share": 0.0005,
+            "accuracy": 0.6935,
+            "items": 500,
+            "accuracy_se": 0.0164,
+            "failures": {
+              "cut_at_max_tokens": 1,
+              "no_answer_finished": 1,
+              "wrong_answer": 611
+            }
+          },
+          "adaptation_usd": 0.041436680460915615,
+          "worker_usd": 0.33750413771759996
+        },
+        "checkpoint": "mezo-remaining-20261207T1950Z/gsm8k-grid1/best",
+        "parameters": 596049920,
+        "training_examples": 6969,
+        "worker_usd": 0.568884107122385,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "gsm8k",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-06,
+            "epsilon": 0.001,
+            "batch_size": 16,
+            "max_length": 1536,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 1.46276928,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 950,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/gsm8k-grid1/training_data.json"
+    },
+    "gsm8k-grid2": {
+      "training_call_id": "fc-01M990WBZ1HX80D45PP0R1TVS7",
+      "status": {
+        "task": "gsm8k",
+        "trial": 2,
+        "learning_rate": 1e-07,
+        "epsilon": 0.001,
+        "step": 300,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 10,
+          "primary_hits": 1389,
+          "primary": "accuracy",
+          "dev_sha256": "836d0451a7e418acbc656c1d0db8ab77574985679ca82b0dd0131396ebd74ea4",
+          "summary": {
+            "generations": 2000,
+            "graded": 2000,
+            "mean_tokens": 256.1,
+            "median_tokens": 237.0,
+            "cut_share": 0.0,
+            "accuracy": 0.6945,
+            "items": 500,
+            "accuracy_se": 0.0165,
+            "failures": {
+              "no_answer_finished": 2,
+              "wrong_answer": 609
+            }
+          },
+          "adaptation_usd": 0.002278170746570882,
+          "worker_usd": 0.26997392446652374
+        },
+        "checkpoint": "mezo-remaining-20261207T1950Z/gsm8k-grid2/best",
+        "parameters": 596049920,
+        "training_examples": 6969,
+        "worker_usd": 0.603007559223053,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "gsm8k",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-07,
+            "epsilon": 0.001,
+            "batch_size": 16,
+            "max_length": 1536,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 1.46276928,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 950,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/gsm8k-grid2/training_data.json"
+    },
+    "gsm8k-grid3": {
+      "training_call_id": "fc-01M990WDZ7T9RH1KQ4WYJWZDVE",
+      "status": {
+        "task": "gsm8k",
+        "trial": 3,
+        "learning_rate": 1e-07,
+        "epsilon": 0.0003,
+        "step": 300,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 50,
+          "primary_hits": 1390,
+          "primary": "accuracy",
+          "dev_sha256": "836d0451a7e418acbc656c1d0db8ab77574985679ca82b0dd0131396ebd74ea4",
+          "summary": {
+            "generations": 2000,
+            "graded": 2000,
+            "mean_tokens": 259.0,
+            "median_tokens": 239.0,
+            "cut_share": 0.0005,
+            "accuracy": 0.695,
+            "items": 500,
+            "accuracy_se": 0.0166,
+            "failures": {
+              "cut_at_max_tokens": 1,
+              "no_answer_finished": 2,
+              "wrong_answer": 607
+            }
+          },
+          "adaptation_usd": 0.020643644500572204,
+          "worker_usd": 0.3508437787650331
+        },
+        "checkpoint": "mezo-remaining-20261207T1950Z/gsm8k-grid3/best",
+        "parameters": 596049920,
+        "training_examples": 6969,
+        "worker_usd": 0.5709975773237265,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "gsm8k",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-07,
+            "epsilon": 0.0003,
+            "batch_size": 16,
+            "max_length": 1536,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 1.46276928,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 950,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/gsm8k-grid3/training_data.json"
+    },
+    "ifeval-grid1": {
+      "training_call_id": "fc-01M990WFT5TR9VMFARR1256GSM",
+      "status": {
+        "task": "ifeval",
+        "trial": 1,
+        "learning_rate": 1e-06,
+        "epsilon": 0.001,
+        "step": 300,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 25,
+          "primary_hits": 1449,
+          "primary": "accuracy",
+          "dev_sha256": "484971e6fe44c37260f89121fd0f98c3de6aadd2c461b2cc7c9e3e2d4b04ffb4",
+          "summary": {
+            "generations": 2000,
+            "graded": 2000,
+            "mean_tokens": 135.6,
+            "median_tokens": 78.0,
+            "cut_share": 0.014,
+            "accuracy": 0.7245,
+            "instruction_accuracy": 0.9049,
+            "items": 500,
+            "accuracy_se": 0.0169,
+            "instruction_accuracy_se": 0.0066,
+            "failures": {
+              "cut_at_max_tokens": 22,
+              "instruction_not_followed": 529
+            },
+            "compliance_by_instruction": {
+              "change_case:english_lowercase": "277/308",
+              "detectable_content:number_placeholders": "482/492",
+              "detectable_content:postscript": "443/452",
+              "detectable_format:json_format": "4/4",
+              "detectable_format:multiple_sections": "119/136",
+              "detectable_format:number_bullet_lists": "642/716",
+              "detectable_format:number_highlighted_sections": "186/248",
+              "detectable_format:title": "442/468",
+              "keywords:existence": "691/740",
+              "keywords:forbidden_words": "102/112",
+              "keywords:frequency": "504/564",
+              "keywords:letter_frequency": "36/40",
+              "length_constraints:number_paragraphs": "86/200",
+              "length_constraints:number_sentences": "781/872",
+              "length_constraints:number_words": "431/492",
+              "punctuation:no_comma": "0/4",
+              "startend:end_checker": "229/272",
+              "startend:quotation": "0/4"
+            }
+          },
+          "adaptation_usd": 0.01467849813804352,
+          "worker_usd": 0.29769163430013
+        },
+        "checkpoint": "mezo-remaining-20261207T1950Z/ifeval-grid1/best",
+        "parameters": 596049920,
+        "training_examples": 31136,
+        "worker_usd": 0.6220429934790608,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "ifeval",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-06,
+            "epsilon": 0.001,
+            "batch_size": 16,
+            "max_length": 1536,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 1.6600852799999999,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 1100,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/ifeval-grid1/training_data.json"
+    },
+    "ifeval-grid2": {
+      "training_call_id": "fc-01M990WHAVVE3N3EZDEBCT1CZD",
+      "status": {
+        "task": "ifeval",
+        "trial": 2,
+        "learning_rate": 1e-07,
+        "epsilon": 0.001,
+        "step": 400,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 100,
+          "primary_hits": 1441,
+          "primary": "accuracy",
+          "dev_sha256": "484971e6fe44c37260f89121fd0f98c3de6aadd2c461b2cc7c9e3e2d4b04ffb4",
+          "summary": {
+            "generations": 2000,
+            "graded": 2000,
+            "mean_tokens": 129.9,
+            "median_tokens": 78.0,
+            "cut_share": 0.0115,
+            "accuracy": 0.7205,
+            "instruction_accuracy": 0.905,
+            "items": 500,
+            "accuracy_se": 0.0168,
+            "instruction_accuracy_se": 0.0064,
+            "failures": {
+              "cut_at_max_tokens": 18,
+              "instruction_not_followed": 541
+            },
+            "compliance_by_instruction": {
+              "change_case:english_lowercase": "282/308",
+              "detectable_content:number_placeholders": "486/492",
+              "detectable_content:postscript": "447/452",
+              "detectable_format:json_format": "4/4",
+              "detectable_format:multiple_sections": "124/136",
+              "detectable_format:number_bullet_lists": "646/716",
+              "detectable_format:number_highlighted_sections": "185/248",
+              "detectable_format:title": "444/468",
+              "keywords:existence": "694/740",
+              "keywords:forbidden_words": "102/112",
+              "keywords:frequency": "503/564",
+              "keywords:letter_frequency": "36/40",
+              "length_constraints:number_paragraphs": "83/200",
+              "length_constraints:number_sentences": "776/872",
+              "length_constraints:number_words": "425/492",
+              "punctuation:no_comma": "0/4",
+              "startend:end_checker": "222/272",
+              "startend:quotation": "0/4"
+            }
+          },
+          "adaptation_usd": 0.07321649070875859,
+          "worker_usd": 0.5117028096058905
+        },
+        "checkpoint": "mezo-remaining-20261207T1950Z/ifeval-grid2/best",
+        "parameters": 596049920,
+        "training_examples": 31136,
+        "worker_usd": 0.8529286359224937,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "ifeval",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-07,
+            "epsilon": 0.001,
+            "batch_size": 16,
+            "max_length": 1536,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 1.6600852799999999,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 1100,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/ifeval-grid2/training_data.json"
+    },
+    "ifeval-grid3": {
+      "training_call_id": "fc-01M990WJT0NZ7QCYSD2C2V9NG3",
+      "status": {
+        "task": "ifeval",
+        "trial": 3,
+        "learning_rate": 1e-07,
+        "epsilon": 0.0003,
+        "step": 300,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 50,
+          "primary_hits": 1440,
+          "primary": "accuracy",
+          "dev_sha256": "484971e6fe44c37260f89121fd0f98c3de6aadd2c461b2cc7c9e3e2d4b04ffb4",
+          "summary": {
+            "generations": 2000,
+            "graded": 2000,
+            "mean_tokens": 135.7,
+            "median_tokens": 77.0,
+            "cut_share": 0.0145,
+            "accuracy": 0.72,
+            "instruction_accuracy": 0.9057,
+            "items": 500,
+            "accuracy_se": 0.0168,
+            "instruction_accuracy_se": 0.0064,
+            "failures": {
+              "cut_at_max_tokens": 20,
+              "instruction_not_followed": 540
+            },
+            "compliance_by_instruction": {
+              "change_case:english_lowercase": "280/308",
+              "detectable_content:number_placeholders": "484/492",
+              "detectable_content:postscript": "444/452",
+              "detectable_format:json_format": "4/4",
+              "detectable_format:multiple_sections": "119/136",
+              "detectable_format:number_bullet_lists": "650/716",
+              "detectable_format:number_highlighted_sections": "174/248",
+              "detectable_format:title": "444/468",
+              "keywords:existence": "696/740",
+              "keywords:forbidden_words": "105/112",
+              "keywords:frequency": "506/564",
+              "keywords:letter_frequency": "35/40",
+              "length_constraints:number_paragraphs": "88/200",
+              "length_constraints:number_sentences": "777/872",
+              "length_constraints:number_words": "424/492",
+              "punctuation:no_comma": "0/4",
+              "startend:end_checker": "226/272",
+              "startend:quotation": "0/4"
+            }
+          },
+          "adaptation_usd": 0.03288715587449704,
+          "worker_usd": 0.453758085052907
+        },
+        "checkpoint": "mezo-remaining-20261207T1950Z/ifeval-grid3/best",
+        "parameters": 596049920,
+        "training_examples": 31136,
+        "worker_usd": 0.7670105175754477,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "ifeval",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-07,
+            "epsilon": 0.0003,
+            "batch_size": 16,
+            "max_length": 1536,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 1.6600852799999999,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 1100,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/ifeval-grid3/training_data.json"
+    },
+    "concise-grid1": {
+      "training_call_id": "fc-01M990WMHMHFKCNVC4GXP6N8VD",
+      "status": {
+        "task": "concise",
+        "trial": 1,
+        "learning_rate": 1e-06,
+        "epsilon": 0.001,
+        "step": 300,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 50,
+          "primary_hits": 37,
+          "primary": "concise_accuracy",
+          "dev_sha256": "c0c2bf3c325cd92f42d2fef96e9305ff84edbd2c712e0d92feced1a3f75f63db",
+          "summary": {
+            "generations": 500,
+            "graded": 500,
+            "mean_tokens": 41.1,
+            "median_tokens": 23.5,
+            "cut_share": 0.012,
+            "concise_accuracy": 0.074,
+            "accuracy": 0.076,
+            "short_share": 0.714,
+            "items": 500,
+            "concise_accuracy_se": 0.0117,
+            "accuracy_se": 0.0119,
+            "short_share_se": 0.0202,
+            "failures": {
+              "correct_but_long": 1,
+              "cut_at_max_tokens": 6,
+              "wrong_answer": 456
+            }
+          },
+          "adaptation_usd": 0.006200376384625916,
+          "worker_usd": 0.2669331425574996
+        },
+        "checkpoint": "mezo-remaining-20261207T1950Z/concise-grid1/best",
+        "parameters": 596049920,
+        "training_examples": 7500,
+        "worker_usd": 0.32522954407237226,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "concise",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-06,
+            "epsilon": 0.001,
+            "batch_size": 16,
+            "max_length": 512,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 1.16021808,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 720,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/concise-grid1/training_data.json"
+    },
+    "concise-grid2": {
+      "training_call_id": "fc-01M990WP6DAESYF1AD11FANHH5",
+      "status": {
+        "task": "concise",
+        "trial": 2,
+        "learning_rate": 1e-07,
+        "epsilon": 0.001,
+        "step": 800,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 500,
+          "primary_hits": 58,
+          "primary": "concise_accuracy",
+          "dev_sha256": "c0c2bf3c325cd92f42d2fef96e9305ff84edbd2c712e0d92feced1a3f75f63db",
+          "summary": {
+            "generations": 500,
+            "graded": 500,
+            "mean_tokens": 25.5,
+            "median_tokens": 20.5,
+            "cut_share": 0.0,
+            "concise_accuracy": 0.116,
+            "accuracy": 0.124,
+            "short_share": 0.818,
+            "items": 500,
+            "concise_accuracy_se": 0.0143,
+            "accuracy_se": 0.0148,
+            "short_share_se": 0.0173,
+            "failures": {
+              "correct_but_long": 4,
+              "wrong_answer": 438
+            }
+          },
+          "adaptation_usd": 0.06617785250851532,
+          "worker_usd": 0.5557446604510416
+        },
+        "checkpoint": "mezo-remaining-20261207T1950Z/concise-grid2/best",
+        "parameters": 596049920,
+        "training_examples": 7500,
+        "worker_usd": 0.6444019662121541,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "concise",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-07,
+            "epsilon": 0.001,
+            "batch_size": 16,
+            "max_length": 512,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 1.16021808,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 720,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/concise-grid2/training_data.json"
+    },
+    "concise-grid3": {
+      "training_call_id": "fc-01M990WRB92ND7D794ZRWDA6AF",
+      "status": {
+        "task": "concise",
+        "trial": 3,
+        "learning_rate": 1e-07,
+        "epsilon": 0.0003,
+        "step": 700,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 400,
+          "primary_hits": 55,
+          "primary": "concise_accuracy",
+          "dev_sha256": "c0c2bf3c325cd92f42d2fef96e9305ff84edbd2c712e0d92feced1a3f75f63db",
+          "summary": {
+            "generations": 500,
+            "graded": 500,
+            "mean_tokens": 29.2,
+            "median_tokens": 23.0,
+            "cut_share": 0.002,
+            "concise_accuracy": 0.11,
+            "accuracy": 0.122,
+            "short_share": 0.778,
+            "items": 500,
+            "concise_accuracy_se": 0.014,
+            "accuracy_se": 0.0147,
+            "short_share_se": 0.0186,
+            "failures": {
+              "correct_but_long": 6,
+              "cut_at_max_tokens": 1,
+              "wrong_answer": 438
+            }
+          },
+          "adaptation_usd": 0.04699696426508636,
+          "worker_usd": 0.4193559013964292
+        },
+        "checkpoint": "mezo-remaining-20261207T1950Z/concise-grid3/best",
+        "parameters": 596049920,
+        "training_examples": 7500,
+        "worker_usd": 0.49433671714306826,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "concise",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-07,
+            "epsilon": 0.0003,
+            "batch_size": 16,
+            "max_length": 512,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 1.16021808,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 720,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/concise-grid3/training_data.json"
+    },
+    "boolq-grid1": {
+      "training_call_id": "fc-01M98ZBHX9BVC1SYEQVDKTA07F",
+      "status": {
+        "task": "boolq",
+        "trial": 1,
+        "learning_rate": 1e-06,
+        "epsilon": 0.001,
+        "step": 300,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 50,
+          "correct": 1416,
+          "dev_sha256": "0186406784ada9968b9e93605f88f304264cf21c68ad9e49c864ea726f36573a",
+          "summary": {
+            "generations": 2000,
+            "graded": 2000,
+            "mean_tokens": 2.0,
+            "median_tokens": 2.0,
+            "cut_share": 0.0,
+            "accuracy": 0.708,
+            "items": 500,
+            "accuracy_se": 0.0176,
+            "failures": {
+              "wrong_answer": 584
+            }
+          },
+          "adaptation_usd": 0.019995722807976728,
+          "worker_usd": 0.3070767677951232
+        },
+        "checkpoint": "boolq-rte-mezo-20261207T1920Z/boolq-grid1/best",
+        "parameters": 596049920,
+        "training_examples": 8926,
+        "worker_usd": 0.455057768416613,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "boolq",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-06,
+            "epsilon": 0.001,
+            "batch_size": 16,
+            "max_length": 1024,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 8.6,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 1050,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/boolq-grid1/training_data.json"
+    },
+    "boolq-grid2": {
+      "training_call_id": "fc-01M98ZBKCSWE5KK282GTKGF88V",
+      "status": {
+        "task": "boolq",
+        "trial": 2,
+        "learning_rate": 1e-07,
+        "epsilon": 0.001,
+        "step": 400,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 100,
+          "correct": 1415,
+          "dev_sha256": "0186406784ada9968b9e93605f88f304264cf21c68ad9e49c864ea726f36573a",
+          "summary": {
+            "generations": 2000,
+            "graded": 2000,
+            "mean_tokens": 2.0,
+            "median_tokens": 2.0,
+            "cut_share": 0.0,
+            "accuracy": 0.7075,
+            "items": 500,
+            "accuracy_se": 0.0174,
+            "failures": {
+              "wrong_answer": 585
+            }
+          },
+          "adaptation_usd": 0.040280392994562195,
+          "worker_usd": 0.3152505261194705
+        },
+        "checkpoint": "boolq-rte-mezo-20261207T1920Z/boolq-grid2/best",
+        "parameters": 596049920,
+        "training_examples": 8926,
+        "worker_usd": 0.47188433097454313,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "boolq",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-07,
+            "epsilon": 0.001,
+            "batch_size": 16,
+            "max_length": 1024,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 8.6,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 1050,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/boolq-grid2/training_data.json"
+    },
+    "boolq-grid3": {
+      "training_call_id": "fc-01M98ZBMQ22DKABDY510FFRZFE",
+      "status": {
+        "task": "boolq",
+        "trial": 3,
+        "learning_rate": 1e-07,
+        "epsilon": 0.0003,
+        "step": 300,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 50,
+          "correct": 1405,
+          "dev_sha256": "0186406784ada9968b9e93605f88f304264cf21c68ad9e49c864ea726f36573a",
+          "summary": {
+            "generations": 2000,
+            "graded": 2000,
+            "mean_tokens": 2.0,
+            "median_tokens": 2.0,
+            "cut_share": 0.0,
+            "accuracy": 0.7025,
+            "items": 500,
+            "accuracy_se": 0.0176,
+            "failures": {
+              "wrong_answer": 595
+            }
+          },
+          "adaptation_usd": 0.0190915683875583,
+          "worker_usd": 0.2482055949787495
+        },
+        "checkpoint": "boolq-rte-mezo-20261207T1920Z/boolq-grid3/best",
+        "parameters": 596049920,
+        "training_examples": 8926,
+        "worker_usd": 0.385921368796446,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "boolq",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-07,
+            "epsilon": 0.0003,
+            "batch_size": 16,
+            "max_length": 1024,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 8.6,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 1050,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/boolq-grid3/training_data.json"
+    },
+    "rte-grid1": {
+      "training_call_id": "fc-01M98ZBQEEGXGWAJ65AV1WKFDV",
+      "status": {
+        "task": "rte",
+        "trial": 1,
+        "learning_rate": 1e-06,
+        "epsilon": 0.001,
+        "step": 300,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 50,
+          "correct": 719,
+          "dev_sha256": "7d7d8c42e81f77e2780f0d3960156a646070effd6fa4c0c057fa3b8ec5fa0d4d",
+          "summary": {
+            "generations": 1000,
+            "graded": 1000,
+            "mean_tokens": 2.0,
+            "median_tokens": 2.0,
+            "cut_share": 0.0,
+            "accuracy": 0.719,
+            "items": 250,
+            "accuracy_se": 0.0226,
+            "failures": {
+              "wrong_answer": 281
+            }
+          },
+          "adaptation_usd": 0.012180701864510028,
+          "worker_usd": 0.23310219955235473
+        },
+        "checkpoint": "boolq-rte-mezo-20261207T1920Z/rte-grid1/best",
+        "parameters": 596049920,
+        "training_examples": 2240,
+        "worker_usd": 0.33665040862434076,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "rte",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-06,
+            "epsilon": 0.001,
+            "batch_size": 16,
+            "max_length": 1024,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 8.6,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 1050,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/rte-grid1/training_data.json"
+    },
+    "rte-grid2": {
+      "training_call_id": "fc-01M98ZBRPBN890DHZD5FT1779W",
+      "status": {
+        "task": "rte",
+        "trial": 2,
+        "learning_rate": 1e-07,
+        "epsilon": 0.001,
+        "step": 500,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 200,
+          "correct": 755,
+          "dev_sha256": "7d7d8c42e81f77e2780f0d3960156a646070effd6fa4c0c057fa3b8ec5fa0d4d",
+          "summary": {
+            "generations": 1000,
+            "graded": 1000,
+            "mean_tokens": 2.0,
+            "median_tokens": 2.0,
+            "cut_share": 0.0,
+            "accuracy": 0.755,
+            "items": 250,
+            "accuracy_se": 0.0214,
+            "failures": {
+              "wrong_answer": 245
+            }
+          },
+          "adaptation_usd": 0.054819453484979054,
+          "worker_usd": 0.35794040004377425
+        },
+        "checkpoint": "boolq-rte-mezo-20261207T1920Z/rte-grid2/best",
+        "parameters": 596049920,
+        "training_examples": 2240,
+        "worker_usd": 0.46512310408217644,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "rte",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-07,
+            "epsilon": 0.001,
+            "batch_size": 16,
+            "max_length": 1024,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 8.6,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 1050,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/rte-grid2/training_data.json"
+    },
+    "rte-grid3": {
+      "training_call_id": "fc-01M98ZBT3ERVNC5DBFRWGAPS4C",
+      "status": {
+        "task": "rte",
+        "trial": 3,
+        "learning_rate": 1e-07,
+        "epsilon": 0.0003,
+        "step": 500,
+        "reason": "validation_patience",
+        "base_commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "best": {
+          "step": 200,
+          "correct": 760,
+          "dev_sha256": "7d7d8c42e81f77e2780f0d3960156a646070effd6fa4c0c057fa3b8ec5fa0d4d",
+          "summary": {
+            "generations": 1000,
+            "graded": 1000,
+            "mean_tokens": 2.0,
+            "median_tokens": 2.0,
+            "cut_share": 0.0,
+            "accuracy": 0.76,
+            "items": 250,
+            "accuracy_se": 0.0222,
+            "failures": {
+              "wrong_answer": 240
+            }
+          },
+          "adaptation_usd": 0.05411774229188012,
+          "worker_usd": 0.36662262232105947
+        },
+        "checkpoint": "boolq-rte-mezo-20261207T1920Z/rte-grid3/best",
+        "parameters": 596049920,
+        "training_examples": 2240,
+        "worker_usd": 0.4804794117698601,
+        "gpu": "NVIDIA H100 80GB HBM3"
+      },
+      "run": {
+        "config": {
+          "model": {
+            "repo": "Qwen/Qwen3-0.6B",
+            "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+          },
+          "data": {
+            "task": "rte",
+            "fail_on_overlength": true
+          },
+          "training": {
+            "parameterization": "full",
+            "learning_rate": 1e-07,
+            "epsilon": 0.0003,
+            "batch_size": 16,
+            "max_length": 1024,
+            "matmul_precision": "high",
+            "max_steps": 2000,
+            "epochs": 1000
+          },
+          "seed": 182,
+          "budget_usd": 8.6,
+          "eval_steps": 125,
+          "dev_loss": false,
+          "checkpoint_steps": [
+            10,
+            25,
+            50,
+            100,
+            200,
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900,
+            1000,
+            1100,
+            1200,
+            1300,
+            1400,
+            1500,
+            1600,
+            1700,
+            1800,
+            1900,
+            2000
+          ]
+        },
+        "commit": "fb3aef64c6df3abdfb367551ca93b4d6dc1d7c00",
+        "gpu": "NVIDIA H100 80GB HBM3",
+        "checks": [
+          10,
+          25,
+          50,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200,
+          1300,
+          1400,
+          1500,
+          1600,
+          1700,
+          1800,
+          1900,
+          2000
+        ],
+        "patience": 3,
+        "timeout": 1050,
+        "trainer_transformers": "5.20.2"
+      },
+      "training_manifest": "metadata/trials/rte-grid3/training_data.json"
+    }
+  },
+  "dataset_manifest": "source/shared/data/manifest.json",
+  "modal_file_index": "metadata/modal-file-index.json",
+  "worker_usd_estimate_successful_calls": {
+    "boolq-rte-mezo-20261207T1920Z-eval-recovery": 4.786,
+    "mezo-remaining-20261207T1950Z": 7.3397
+  }
+}
