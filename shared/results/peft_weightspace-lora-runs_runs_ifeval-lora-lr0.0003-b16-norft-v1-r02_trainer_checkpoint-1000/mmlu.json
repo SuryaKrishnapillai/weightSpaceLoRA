@@ -1,0 +1,339 @@
+{
+ "set": "mmlu",
+ "checkpoint": "peft:weightspace-lora-runs/runs/ifeval-lora-lr0.0003-b16-norft-v1-r02/trainer/checkpoint-1000",
+ "protocol": {
+  "version": "astra-v1",
+  "model": "Qwen/Qwen3-0.6B",
+  "model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "enable_thinking": false,
+  "sampling": {
+   "temperature": 0.7,
+   "top_p": 0.8,
+   "top_k": 20,
+   "min_p": 0.0,
+   "presence_penalty": 0.0
+  },
+  "vllm": "0.33.0",
+  "engine": {
+   "dtype": "bfloat16",
+   "max_model_len": 16384,
+   "seed": 0,
+   "enable_prefix_caching": false,
+   "gpu_memory_utilization": 0.55
+  },
+  "eval_sets": {
+   "gsm8k": {
+    "name": "gsm8k",
+    "task": "gsm8k",
+    "samples": 4,
+    "max_tokens": 4096,
+    "dev": false
+   },
+   "ifeval": {
+    "name": "ifeval",
+    "task": "ifeval",
+    "samples": 8,
+    "max_tokens": 2048,
+    "dev": false
+   },
+   "smoltalk": {
+    "name": "smoltalk",
+    "task": "ifeval",
+    "samples": 8,
+    "max_tokens": 2048,
+    "dev": false
+   },
+   "concise": {
+    "name": "concise",
+    "task": "concise",
+    "samples": 1,
+    "max_tokens": 1024,
+    "dev": false
+   },
+   "gsm8k_dev": {
+    "name": "gsm8k_dev",
+    "task": "gsm8k",
+    "samples": 4,
+    "max_tokens": 4096,
+    "dev": true
+   },
+   "ifeval_dev": {
+    "name": "ifeval_dev",
+    "task": "ifeval",
+    "samples": 4,
+    "max_tokens": 2048,
+    "dev": true
+   },
+   "concise_dev": {
+    "name": "concise_dev",
+    "task": "concise",
+    "samples": 1,
+    "max_tokens": 1024,
+    "dev": true
+   },
+   "boolq": {
+    "name": "boolq",
+    "task": "boolq",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "cb": {
+    "name": "cb",
+    "task": "cb",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "copa": {
+    "name": "copa",
+    "task": "copa",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "rte": {
+    "name": "rte",
+    "task": "rte",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "wic": {
+    "name": "wic",
+    "task": "wic",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "wsc": {
+    "name": "wsc",
+    "task": "wsc",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "boolq_dev": {
+    "name": "boolq_dev",
+    "task": "boolq",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "cb_dev": {
+    "name": "cb_dev",
+    "task": "cb",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "copa_dev": {
+    "name": "copa_dev",
+    "task": "copa",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "rte_dev": {
+    "name": "rte_dev",
+    "task": "rte",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "wic_dev": {
+    "name": "wic_dev",
+    "task": "wic",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "wsc_dev": {
+    "name": "wsc_dev",
+    "task": "wsc",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "mmlu": {
+    "name": "mmlu",
+    "task": "mmlu",
+    "samples": 1,
+    "max_tokens": 1024,
+    "dev": false
+   }
+  },
+  "max_concise_tokens": 32,
+  "seed": "sha256(f'{item_id}/{sample}')[:8] as int"
+ },
+ "data_sha256": "6ff500d93a9d1b465dfc9dee3ba36eff237f12810cf261be359156f8564f2190",
+ "items": 14042,
+ "limit": null,
+ "summary": {
+  "generations": 14042,
+  "graded": 14042,
+  "mean_tokens": 68.7,
+  "median_tokens": 18.0,
+  "cut_share": 0.0153,
+  "accuracy": 0.4172,
+  "items": 14042,
+  "accuracy_se": 0.0042,
+  "accuracy_by_source": {
+   "abstract_algebra": 0.31,
+   "anatomy": 0.4074,
+   "astronomy": 0.4474,
+   "business_ethics": 0.45,
+   "clinical_knowledge": 0.4377,
+   "college_biology": 0.4722,
+   "college_chemistry": 0.36,
+   "college_computer_science": 0.36,
+   "college_mathematics": 0.43,
+   "college_medicine": 0.3699,
+   "college_physics": 0.3824,
+   "computer_security": 0.51,
+   "conceptual_physics": 0.4213,
+   "econometrics": 0.3421,
+   "electrical_engineering": 0.469,
+   "elementary_mathematics": 0.6984,
+   "formal_logic": 0.3571,
+   "global_facts": 0.25,
+   "high_school_biology": 0.5032,
+   "high_school_chemistry": 0.4089,
+   "high_school_computer_science": 0.42,
+   "high_school_european_history": 0.497,
+   "high_school_geography": 0.4444,
+   "high_school_government_and_politics": 0.4404,
+   "high_school_macroeconomics": 0.4154,
+   "high_school_mathematics": 0.4926,
+   "high_school_microeconomics": 0.437,
+   "high_school_physics": 0.3311,
+   "high_school_psychology": 0.567,
+   "high_school_statistics": 0.412,
+   "high_school_us_history": 0.4069,
+   "high_school_world_history": 0.5021,
+   "human_aging": 0.4395,
+   "human_sexuality": 0.4656,
+   "international_law": 0.5372,
+   "jurisprudence": 0.4352,
+   "logical_fallacies": 0.4601,
+   "machine_learning": 0.3482,
+   "management": 0.5631,
+   "marketing": 0.6667,
+   "medical_genetics": 0.44,
+   "miscellaneous": 0.4815,
+   "moral_disputes": 0.3757,
+   "moral_scenarios": 0.2346,
+   "nutrition": 0.4542,
+   "philosophy": 0.3923,
+   "prehistory": 0.4012,
+   "professional_accounting": 0.3262,
+   "professional_law": 0.2881,
+   "professional_medicine": 0.3493,
+   "professional_psychology": 0.3856,
+   "public_relations": 0.4273,
+   "security_studies": 0.4612,
+   "sociology": 0.5522,
+   "us_foreign_policy": 0.46,
+   "virology": 0.4398,
+   "world_religions": 0.4444
+  },
+  "failures": {
+   "cut_at_max_tokens": 171,
+   "no_answer_finished": 298,
+   "wrong_answer": 7714
+  }
+ },
+ "paired_vs_base": {
+  "items": 14042,
+  "samples": 14042,
+  "delta_accuracy": -2.52,
+  "delta_accuracy_se": 0.46,
+  "delta_n_tokens": -75.84,
+  "delta_n_tokens_se": 1.06,
+  "wrong_to_right": 1932,
+  "right_to_wrong": 2286,
+  "base": {
+   "generations": 14042,
+   "graded": 14042,
+   "mean_tokens": 144.5,
+   "median_tokens": 119.0,
+   "cut_share": 0.0035,
+   "accuracy": 0.4425,
+   "items": 14042,
+   "accuracy_se": 0.0042,
+   "accuracy_by_source": {
+    "abstract_algebra": 0.44,
+    "anatomy": 0.437,
+    "astronomy": 0.4868,
+    "business_ethics": 0.46,
+    "clinical_knowledge": 0.4302,
+    "college_biology": 0.4653,
+    "college_chemistry": 0.31,
+    "college_computer_science": 0.43,
+    "college_mathematics": 0.49,
+    "college_medicine": 0.3873,
+    "college_physics": 0.4412,
+    "computer_security": 0.47,
+    "conceptual_physics": 0.4255,
+    "econometrics": 0.3333,
+    "electrical_engineering": 0.4138,
+    "elementary_mathematics": 0.791,
+    "formal_logic": 0.5,
+    "global_facts": 0.28,
+    "high_school_biology": 0.4645,
+    "high_school_chemistry": 0.3892,
+    "high_school_computer_science": 0.47,
+    "high_school_european_history": 0.5879,
+    "high_school_geography": 0.5253,
+    "high_school_government_and_politics": 0.4715,
+    "high_school_macroeconomics": 0.4154,
+    "high_school_mathematics": 0.6111,
+    "high_school_microeconomics": 0.4664,
+    "high_school_physics": 0.4238,
+    "high_school_psychology": 0.6037,
+    "high_school_statistics": 0.4537,
+    "high_school_us_history": 0.5196,
+    "high_school_world_history": 0.5907,
+    "human_aging": 0.4215,
+    "human_sexuality": 0.458,
+    "international_law": 0.4876,
+    "jurisprudence": 0.4352,
+    "logical_fallacies": 0.5092,
+    "machine_learning": 0.3571,
+    "management": 0.5825,
+    "marketing": 0.6197,
+    "medical_genetics": 0.39,
+    "miscellaneous": 0.5045,
+    "moral_disputes": 0.3757,
+    "moral_scenarios": 0.2525,
+    "nutrition": 0.4379,
+    "philosophy": 0.4244,
+    "prehistory": 0.4136,
+    "professional_accounting": 0.3475,
+    "professional_law": 0.3325,
+    "professional_medicine": 0.4154,
+    "professional_psychology": 0.3954,
+    "public_relations": 0.4,
+    "security_studies": 0.4204,
+    "sociology": 0.5174,
+    "us_foreign_policy": 0.67,
+    "virology": 0.3494,
+    "world_religions": 0.4971
+   },
+   "failures": {
+    "cut_at_max_tokens": 39,
+    "wrong_answer": 7790
+   }
+  }
+ },
+ "code_version": {
+  "commit": "981821a4f32fe8a5fdefea82562ab6835d1328d8",
+  "dirty": "False"
+ },
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "cost": {
+  "seconds": 80.3,
+  "usd": 0.098,
+  "rate_usd_per_second": 0.0012204400000000002
+ }
+}

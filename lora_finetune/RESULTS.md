@@ -44,6 +44,55 @@ The call table did not show task/run IDs. I matched calls to the 15 task/LR cand
 
 The task totals use unrounded allocations; displayed per-run cents can differ by a cent when summed. The selected-run accuracy-versus-cost curves scale cumulative optimizer-step cost so each 2,000-step endpoint matches its bucket-allocated full-run cost. Intermediate checkpoint costs are calibrated estimates, not direct per-checkpoint billing measurements. The updated trajectory data and plots are in `../shared/results/plots/selected_lora_test_trajectories.csv`, `.png`, and `.pdf`; `sweep_run_cost_allocations.png` and `.pdf` show the 15 run allocations. `training_usage_buckets.csv` records the seven chart values and the one-cent reconciliation.
 
+### MMLU forgetting check (evaluation only; submitted 2026-12-07)
+
+The machine-readable registry for all 15 final sweep runs and all evaluated checkpoints is `../shared/results/experiment_metadata.json`; its flattened checkpoint table is `../shared/results/experiment_checkpoints.csv`. See `../shared/results/README.md` for field definitions and cost methodology.
+
+No training is run for MMLU. The shared evaluator scores all five checkpoints (125, 250, 500, 1,000, 2,000) from each benchmark's sweep-winning learning rate, plus a single unchanged base reference. The base MMLU result already exists at **44.25%** and uses the same `astra-v1` protocol and pinned 14,042-item MMLU test hash; its generations were copied into the evaluator's paired-baseline cache rather than regenerated. The local MMLU file was reconstructed from those generations and verified against the pinned manifest SHA-256 before deployment.
+
+| Task | Winning sweep run | LR | Checkpoints submitted |
+| --- | --- | ---: | --- |
+| GSM8K | `gsm8k-lora-lr3e-05-b16-norft-v1-r02` | 3e-5 | 125, 250, 500, 1,000, 2,000 |
+| IFEval | `ifeval-lora-lr0.0003-b16-norft-v1-r02` | 3e-4 | 125, 250, 500, 1,000, 2,000 |
+| TriviaQA compaction | `concise-lora-lr0.0001-b16-norft-v1-r02` | 1e-4 | 125, 250, 500, 1,000, 2,000 |
+| BoolQ | `boolq-lora-lr3e-05-b16-norft-v1-r02` | 3e-5 | 125, 250, 500, 1,000, 2,000 |
+| RTE | `rte-lora-lr0.0003-b16-norft-v1-r02` | 3e-4 | 125, 250, 500, 1,000, 2,000 |
+
+The 25-adapter MMLU evaluation completed through the shared evaluator as Modal call `fc-01M99EJREMY4JKW2F4Q6G4K183`. Each adapter was scored on the same 14,042 pinned MMLU test items using the `astra-v1` protocol; its archived base generations were paired against each adapter, so base inference ran only once. The change column is the paired accuracy difference versus base, with one standard error over prompts. An asterisk marks the checkpoint used for that task's reported benchmark score.
+
+| Training task | Step | MMLU accuracy | Paired change vs. base |
+| --- | ---: | ---: | ---: |
+| Base | — | 44.25% | — |
+| GSM8K | 125 | 41.98% | −2.26 ± 0.46 pp |
+| GSM8K | 250 | 42.90% | −1.35 ± 0.45 pp |
+| GSM8K | 500 | 42.28% | −1.97 ± 0.45 pp |
+| GSM8K | 1,000 | 42.32% | −1.92 ± 0.46 pp |
+| GSM8K | 2,000* | 42.20% | −2.04 ± 0.46 pp |
+| IFEval | 125 | 40.71% | −3.54 ± 0.46 pp |
+| IFEval | 250 | 40.70% | −3.55 ± 0.46 pp |
+| IFEval | 500 | 43.23% | −1.02 ± 0.45 pp |
+| IFEval | 1,000 | 41.72% | −2.52 ± 0.46 pp |
+| IFEval | 2,000* | 40.73% | −3.51 ± 0.47 pp |
+| TriviaQA compaction | 125 | 42.27% | −1.98 ± 0.47 pp |
+| TriviaQA compaction | 250 | 41.97% | −2.27 ± 0.48 pp |
+| TriviaQA compaction | 500 | 37.13% | −7.11 ± 0.49 pp |
+| TriviaQA compaction | 1,000 | 42.79% | −1.45 ± 0.47 pp |
+| TriviaQA compaction | 2,000* | 42.53% | −1.72 ± 0.47 pp |
+| BoolQ | 125 | 43.78% | −0.47 ± 0.44 pp |
+| BoolQ | 250 | 43.41% | −0.84 ± 0.45 pp |
+| BoolQ | 500 | 42.74% | −1.50 ± 0.46 pp |
+| BoolQ | 1,000* | 45.04% | +0.79 ± 0.44 pp |
+| BoolQ | 2,000 | 45.83% | +1.58 ± 0.43 pp |
+| RTE | 125 | 42.38% | −1.87 ± 0.48 pp |
+| RTE | 250 | 41.61% | −2.63 ± 0.49 pp |
+| RTE | 500 | 39.55% | −4.69 ± 0.50 pp |
+| RTE | 1,000* | 39.01% | −5.23 ± 0.50 pp |
+| RTE | 2,000 | 35.44% | −8.81 ± 0.50 pp |
+
+For the five benchmark-selected checkpoints, MMLU changes are: GSM8K −2.04 pp, IFEval −3.51 pp, TriviaQA compaction −1.72 pp, BoolQ +0.79 pp, and RTE −5.23 pp. The MMLU generation records and summaries are stored under `../shared/results/peft_*/mmlu.{json,jsonl.gz}`; they can be regenerated from the Modal results volume if needed.
+
+The complete checkpoint trajectories are plotted in `../shared/results/plots/mmlu_forgetting_trajectories.png` and `.pdf`; paired accuracy changes with one-standard-error bars are in `mmlu_forgetting_delta.png` and `.pdf`. `mmlu_forgetting_trajectories.csv` contains the plotted data.
+
 ## Main results
 
 ### SmolTalk and IFEval
