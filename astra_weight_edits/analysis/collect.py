@@ -1,4 +1,4 @@
-"""Gather the final runs of 2026-11-24/25 into analysis/ (run once, where the runs were made; plots.py needs only
+"""Gather the final runs (2026-11-24/25: GSM8K, TriviaQA, IFEval; 2026-12-07: BoolQ, RTE) into analysis/ (run once, where the runs were made; plots.py needs only
 what this writes):
 - logs/<task>_<agent>.eval: the Inspect logs of the final runs and baselines, refused if they contain a secret from
   .env;
@@ -30,9 +30,17 @@ RUNS = [
     ("ifeval", "baseline", None, "logs/ifeval/2026-11-25T00-39-47-00-00_baseline_JrqbhUicCdUq6JNPqDscTq.eval"),
     ("ifeval", "astra", "codex", "logs/ifeval/2026-11-25T00-52-24-00-00_edit-weights_PLJKapaUCb5DTJfGFc9Ksa.eval"),
     ("ifeval", "kimi-k3", "react", "logs/ifeval/2026-11-25T01-54-14-00-00_edit-weights_WvZR7osfkm5bq9qJtNuaLE.eval"),
+    ("boolq", "baseline", None, "logs/boolq/2026-12-07T22-10-24-00-00_baseline_BqPy8WLpd3Nb4Hpwgsv7v4.eval"),
+    ("boolq", "astra", "codex", "logs/boolq/2026-12-07T22-44-45-00-00_edit-weights_V3S77cquJLjJ3H9aYCwSQn.eval"),
+    ("boolq", "kimi-k3", "react", "logs/boolq/2026-12-07T22-44-48-00-00_edit-weights_HADnYagtEA2cXfc6hKDbwT.eval"),
+    ("rte", "baseline", None, "logs/rte/2026-12-07T22-10-27-00-00_baseline_AR38VwE6mwDjBPqih2Ld5P.eval"),
+    ("rte", "astra", "codex", "logs/rte/2026-12-07T22-44-52-00-00_edit-weights_QZgjjpMjwDLFrT6UzkxVKW.eval"),
+    ("rte", "kimi-k3", "react", "logs/rte/2026-12-07T22-44-55-00-00_edit-weights_7Q8qmJZikVmPNczsuR8JWj.eval"),
 ]
-PRACTICE = {"gsm8k": "gsm8k_train.jsonl", "concise": "trivia_train.jsonl", "ifeval": "ifeval_train.jsonl"}
-HELD_OUT = {"gsm8k": "gsm8k", "concise": "concise", "ifeval": "ifeval", "smoltalk": "ifeval_smoltalk"}
+PRACTICE = {"gsm8k": "gsm8k_train.jsonl", "concise": "trivia_train.jsonl", "ifeval": "ifeval_train.jsonl",
+            "boolq": "boolq_train.jsonl", "rte": "rte_train.jsonl"}
+HELD_OUT = {"gsm8k": "gsm8k", "concise": "concise", "ifeval": "ifeval", "smoltalk": "ifeval_smoltalk",
+            "boolq": "boolq", "rte": "rte"}
 # IFEval instructions that ask for "at least N" of something (the target of Kimi's IFEval edit)
 LENGTH_TYPE = {"length_constraints:number_words", "length_constraints:number_sentences",
                "length_constraints:number_paragraphs", "keywords:frequency", "detectable_content:number_placeholders",
@@ -76,6 +84,8 @@ def export_per_item(task: str, agent: str, output_dir: Path) -> None:
                     row["concise"] = int(r["concise"])
                 if task == "ifeval":
                     row["length_instruction"] = int(length_instruction(test[r["key"]]))
+                if task in ("boolq", "rte"):
+                    row["answer"], row["extracted"] = test[r["key"]]["answer"], r.get("extracted") or ""
                 rows.append(row)
     path = OUT / "data" / "per_item" / f"{task}_{agent}.csv"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -91,7 +101,7 @@ def sha256(path: Path) -> str:
 
 def dataset_manifest() -> dict:
     info = json.loads((ROOT / "data" / "build_info.json").read_text())
-    out = {"built_by": "scripts/build_data.py", "build_info": {k: info[k] for k in ("gsm8k", "concise", "ifeval")},
+    out = {"built_by": "scripts/build_data.py", "build_info": {k: info[k] for k in PRACTICE},
            "practice": {}, "held_out": {}}
     for task, fn in PRACTICE.items():
         p = ROOT / "sandbox" / "data" / "practice" / task / fn

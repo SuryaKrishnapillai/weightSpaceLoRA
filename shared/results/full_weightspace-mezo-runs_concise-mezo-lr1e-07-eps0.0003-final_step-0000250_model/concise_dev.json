@@ -1,0 +1,239 @@
+{
+ "set": "concise_dev",
+ "checkpoint": "full:weightspace-mezo-runs/concise-mezo-lr1e-07-eps0.0003-final/step-0000250/model",
+ "protocol": {
+  "version": "astra-v1",
+  "model": "Qwen/Qwen3-0.6B",
+  "model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "enable_thinking": false,
+  "sampling": {
+   "temperature": 0.7,
+   "top_p": 0.8,
+   "top_k": 20,
+   "min_p": 0.0,
+   "presence_penalty": 0.0
+  },
+  "vllm": "0.33.0",
+  "engine": {
+   "dtype": "bfloat16",
+   "max_model_len": 16384,
+   "seed": 0,
+   "enable_prefix_caching": false,
+   "gpu_memory_utilization": 0.55
+  },
+  "eval_sets": {
+   "gsm8k": {
+    "name": "gsm8k",
+    "task": "gsm8k",
+    "samples": 4,
+    "max_tokens": 4096,
+    "dev": false
+   },
+   "ifeval": {
+    "name": "ifeval",
+    "task": "ifeval",
+    "samples": 8,
+    "max_tokens": 2048,
+    "dev": false
+   },
+   "smoltalk": {
+    "name": "smoltalk",
+    "task": "ifeval",
+    "samples": 8,
+    "max_tokens": 2048,
+    "dev": false
+   },
+   "concise": {
+    "name": "concise",
+    "task": "concise",
+    "samples": 1,
+    "max_tokens": 1024,
+    "dev": false
+   },
+   "gsm8k_dev": {
+    "name": "gsm8k_dev",
+    "task": "gsm8k",
+    "samples": 4,
+    "max_tokens": 4096,
+    "dev": true
+   },
+   "ifeval_dev": {
+    "name": "ifeval_dev",
+    "task": "ifeval",
+    "samples": 4,
+    "max_tokens": 2048,
+    "dev": true
+   },
+   "concise_dev": {
+    "name": "concise_dev",
+    "task": "concise",
+    "samples": 1,
+    "max_tokens": 1024,
+    "dev": true
+   },
+   "boolq": {
+    "name": "boolq",
+    "task": "boolq",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "cb": {
+    "name": "cb",
+    "task": "cb",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "copa": {
+    "name": "copa",
+    "task": "copa",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "rte": {
+    "name": "rte",
+    "task": "rte",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "wic": {
+    "name": "wic",
+    "task": "wic",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "wsc": {
+    "name": "wsc",
+    "task": "wsc",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "boolq_dev": {
+    "name": "boolq_dev",
+    "task": "boolq",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "cb_dev": {
+    "name": "cb_dev",
+    "task": "cb",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "copa_dev": {
+    "name": "copa_dev",
+    "task": "copa",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "rte_dev": {
+    "name": "rte_dev",
+    "task": "rte",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "wic_dev": {
+    "name": "wic_dev",
+    "task": "wic",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "wsc_dev": {
+    "name": "wsc_dev",
+    "task": "wsc",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "mmlu": {
+    "name": "mmlu",
+    "task": "mmlu",
+    "samples": 1,
+    "max_tokens": 1024,
+    "dev": false
+   }
+  },
+  "max_concise_tokens": 32,
+  "seed": "sha256(f'{item_id}/{sample}')[:8] as int"
+ },
+ "data_sha256": "c0c2bf3c325cd92f42d2fef96e9305ff84edbd2c712e0d92feced1a3f75f63db",
+ "items": 500,
+ "limit": null,
+ "summary": {
+  "generations": 500,
+  "graded": 500,
+  "mean_tokens": 33.8,
+  "median_tokens": 26.0,
+  "cut_share": 0.002,
+  "concise_accuracy": 0.114,
+  "accuracy": 0.134,
+  "short_share": 0.684,
+  "items": 500,
+  "concise_accuracy_se": 0.0142,
+  "accuracy_se": 0.0152,
+  "short_share_se": 0.0208,
+  "failures": {
+   "correct_but_long": 10,
+   "cut_at_max_tokens": 1,
+   "wrong_answer": 432
+  }
+ },
+ "paired_vs_base": {
+  "items": 500,
+  "samples": 500,
+  "delta_concise_accuracy": 6.6,
+  "delta_concise_accuracy_se": 1.25,
+  "delta_accuracy": 0.4,
+  "delta_accuracy_se": 1.13,
+  "delta_short_share": 39.4,
+  "delta_short_share_se": 2.33,
+  "delta_n_tokens": -22.41,
+  "delta_n_tokens_se": 1.54,
+  "wrong_to_right": 37,
+  "right_to_wrong": 4,
+  "base": {
+   "generations": 500,
+   "graded": 500,
+   "mean_tokens": 56.2,
+   "median_tokens": 46.0,
+   "cut_share": 0.0,
+   "concise_accuracy": 0.048,
+   "accuracy": 0.13,
+   "short_share": 0.29,
+   "items": 500,
+   "concise_accuracy_se": 0.0096,
+   "accuracy_se": 0.0151,
+   "short_share_se": 0.0203,
+   "failures": {
+    "correct_but_long": 41,
+    "wrong_answer": 435
+   }
+  }
+ },
+ "weights": {
+  "source_tensors": 310,
+  "source_dtype": "torch.float32",
+  "source_l2": 1440.917624,
+  "engine_parameters_not_overwritten": []
+ },
+ "code_version": {
+  "commit": "81eecf39972aeea71ba9486681858a9b6040660e",
+  "dirty": "False"
+ },
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "cost": {
+  "seconds": 8.7,
+  "usd": 0.0106,
+  "rate_usd_per_second": 0.0012204400000000002
+ }
+}

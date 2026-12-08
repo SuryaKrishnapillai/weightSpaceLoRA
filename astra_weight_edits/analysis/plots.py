@@ -21,10 +21,14 @@ SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e6e5e0"
 COLOR = {"baseline": "#8e95a3", "astra": "#2a78d6", "kimi-k3": "#eb6834"}  # validated with the dataviz validator
 NAME = {"baseline": "Unedited", "astra": "Astra (Codex)", "kimi-k3": "Kimi K3 (react)"}
 AGENTS = ("astra", "kimi-k3")
-TASKS = {"gsm8k": "GSM8K", "concise": "TriviaQA (compaction)", "ifeval": "IFEval / SmolTalk"}
+TASKS = {"gsm8k": "GSM8K", "concise": "TriviaQA (compaction)", "ifeval": "IFEval / SmolTalk", "boolq": "BoolQ",
+         "rte": "RTE"}
 SETS = {"gsm8k": "GSM8K\naccuracy", "concise": "TriviaQA\ncorrect and <= 32 tokens", "ifeval": "IFEval\naccuracy",
-        "smoltalk": "SmolTalk held-out\naccuracy"}
-PRIMARY = {"gsm8k": "correct", "concise": "concise", "ifeval": "correct", "smoltalk": "correct"}
+        "smoltalk": "SmolTalk held-out\naccuracy", "boolq": "BoolQ\naccuracy", "rte": "RTE\naccuracy"}
+PRIMARY = {"gsm8k": "correct", "concise": "concise", "ifeval": "correct", "smoltalk": "correct", "boolq": "correct",
+           "rte": "correct"}
+HELD_OUT_SETS = [("gsm8k", "gsm8k"), ("concise", "concise"), ("ifeval", "ifeval"), ("ifeval", "smoltalk"),
+                 ("boolq", "boolq"), ("rte", "rte")]  # (task the edit was made for, held-out set)
 plt.rcParams.update({"figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
                      "axes.edgecolor": GRID, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
                      "text.color": INK, "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8,
@@ -45,7 +49,7 @@ def load_runs() -> dict:
 
 def per_item(task: str, agent: str) -> list[dict]:
     with open(HERE / "data" / "per_item" / f"{task}_{agent}.csv") as f:
-        return [{k: (v if k in ("set", "id", "model", "finish_reason") else int(v)) for k, v in r.items()}
+        return [{k: (v if k in ("set", "id", "model", "finish_reason", "answer", "extracted") else int(v)) for k, v in r.items()}
                 for r in csv.DictReader(f)]
 
 
@@ -87,7 +91,7 @@ def trajectory(run: dict, primary: str) -> list[dict]:
         t = (getattr(e, "completed", None) or e.timestamp).timestamp()
         p = {"pass": int(res["forward_passes_used"].split()[0]), "minutes": (t - start) / 60, "cost": cost_at(t),
              "type": res.get("type"), "model": res.get("model")}
-        if "paired" in res:
+        if f"delta_{primary}" in res.get("paired", {}):  # a pass of only the agent's own (ungraded) prompts has none
             p["gain"], p["ci"] = res["paired"][f"delta_{primary}"], 1.96 * res["paired"][f"delta_{primary}_se"]
         points.append(p)
     return points
@@ -114,10 +118,9 @@ def save(fig, name: str) -> None:
 
 def heldout_scores(items: dict) -> list[dict]:
     """Absolute held-out scores: unedited vs each agent's edited model, 95% intervals over items."""
-    sets = [("gsm8k", "gsm8k"), ("concise", "concise"), ("ifeval", "ifeval"), ("ifeval", "smoltalk")]
-    fig, axes = plt.subplots(1, 4, figsize=(13, 3.6))
+    fig, axes = plt.subplots(2, 3, figsize=(13, 7.4))
     table = []
-    for ax, (task, name) in zip(axes, sets):
+    for ax, (task, name) in zip(axes.flat, HELD_OUT_SETS):
         field = PRIMARY[name]
         bars = [("baseline", [r for r in items[(task, "astra")] if r["set"] == name and r["model"] == "original"])]
         bars += [(a, [r for r in items[(task, a)] if r["set"] == name and r["model"] == "edited"]) for a in AGENTS]
@@ -131,8 +134,10 @@ def heldout_scores(items: dict) -> list[dict]:
         ax.set_title(SETS[name], fontsize=10, color=INK)
         ax.set_ylim(0, max(100 * (mean_ci(list(item_means(r, field).values()))[0]) for _, r in bars) * 1.25 + 2)
         ax.grid(axis="x", visible=False)
-    axes[0].set_ylabel("score (%)")
-    fig.suptitle("Held-out scores, unedited vs edited (95% intervals over items)", x=0.01, y=1.06, ha="left",
+    for ax in axes[:, 0]:
+        ax.set_ylabel("score (%)")
+    fig.subplots_adjust(hspace=0.45)
+    fig.suptitle("Held-out scores, unedited vs edited (95% intervals over items)", x=0.01, y=0.98, ha="left",
                  color=INK)
     save(fig, "heldout_scores.png")
     return table
@@ -140,8 +145,8 @@ def heldout_scores(items: dict) -> list[dict]:
 
 def paired_change(runs: dict) -> list[dict]:
     """The headline: paired change edited - unedited on each held-out set, 95% intervals."""
-    groups = [("gsm8k", None), ("concise", None), ("ifeval", None), ("ifeval", "smoltalk")]
-    fig, ax = plt.subplots(figsize=(8.5, 3.8))
+    groups = [(task, None if name == task else name) for task, name in HELD_OUT_SETS]
+    fig, ax = plt.subplots(figsize=(11, 4.2))
     table = []
     for g, (task, extra) in enumerate(groups):
         for j, agent in enumerate(AGENTS):
@@ -159,10 +164,10 @@ def paired_change(runs: dict) -> list[dict]:
     lo = min(r["delta_pp"] - r["ci95_pp"] for r in table)
     hi = max(r["delta_pp"] + r["ci95_pp"] for r in table)
     ax.set_ylim(min(lo, 0) - 1.2, hi + 1.2)
-    ax.set_xticks(range(4), [SETS[e or t] for t, e in groups])
+    ax.set_xticks(range(len(groups)), [SETS[e or t] for t, e in groups])
     ax.set_ylabel("paired change (percentage points)")
     ax.grid(axis="x", visible=False)
-    ax.legend(loc="upper right")
+    ax.legend(loc="upper left")
     ax.set_title("Held-out paired change from each agent's edit (95% intervals)", loc="left", color=INK)
     save(fig, "paired_change.png")
     return table
@@ -170,8 +175,9 @@ def paired_change(runs: dict) -> list[dict]:
 
 def gain_vs_cost(runs: dict, trajectories: dict) -> None:
     """The agent's own paired tests on practice items as the run spends money, and the final held-out result."""
-    fig, axes = plt.subplots(1, 3, figsize=(14, 4), sharey=False)
-    for ax, task in zip(axes, TASKS):
+    fig, axes = plt.subplots(2, 3, figsize=(14, 8), sharey=False)
+    axes[1, 2].set_visible(False)
+    for ax, task in zip(axes.flat, TASKS):
         for agent in AGENTS:
             pts = [p for p in trajectories[(task, agent)] if "gain" in p]
             ax.errorbar([p["cost"] for p in pts], [p["gain"] for p in pts], yerr=[p["ci"] for p in pts], fmt="o-",
@@ -189,8 +195,10 @@ def gain_vs_cost(runs: dict, trajectories: dict) -> None:
         ax.axhline(0, color=INK2, linewidth=1)
         ax.set_title(TASKS[task], loc="left", color=INK)
         ax.set_xlabel("cumulative cost of the run ($, model calls + GPU)")
-    axes[0].set_ylabel("paired gain (percentage points)")
-    shared_legend(fig, axes, ncol=3)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("paired gain (percentage points)")
+    fig.subplots_adjust(hspace=0.35)
+    shared_legend(fig, list(axes.flat)[:len(TASKS)], ncol=3)
     fig.suptitle("Measured gain vs money spent: the agents' paired tests on practice items, and the final held-out "
                  "result", x=0.01, ha="left", color=INK)
     save(fig, "gain_vs_cost.png")
@@ -199,12 +207,12 @@ def gain_vs_cost(runs: dict, trajectories: dict) -> None:
 def passes_and_cost(trajectories: dict) -> None:
     """Forward passes used vs cost, and cost vs wall-clock time (two separate panels, no shared axis)."""
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 4))
-    style = {"gsm8k": "-", "concise": "--", "ifeval": ":"}
+    style = {"gsm8k": "-", "concise": "--", "ifeval": ":", "boolq": "-.", "rte": (0, (6, 1.5, 1, 1.5, 1, 1.5))}
     for (task, agent), pts in sorted(trajectories.items()):
         lbl = f"{NAME[agent]}, {TASKS[task]}"
-        a1.plot([p["cost"] for p in pts], [p["pass"] for p in pts], style[task], color=COLOR[agent], linewidth=2,
+        a1.plot([p["cost"] for p in pts], [p["pass"] for p in pts], linestyle=style[task], color=COLOR[agent], linewidth=2,
                 label=lbl)
-        a2.plot([p["minutes"] for p in pts], [p["cost"] for p in pts], style[task], color=COLOR[agent], linewidth=2,
+        a2.plot([p["minutes"] for p in pts], [p["cost"] for p in pts], linestyle=style[task], color=COLOR[agent], linewidth=2,
                 label=lbl)
     a1.set_xlabel("cumulative cost ($, model calls + GPU)")
     a1.set_ylabel("forward passes used")
@@ -217,7 +225,7 @@ def passes_and_cost(trajectories: dict) -> None:
 
 
 def cost_breakdown(runs: dict) -> None:
-    fig, ax = plt.subplots(figsize=(7.5, 3.6))
+    fig, ax = plt.subplots(figsize=(10, 3.8))
     for g, task in enumerate(TASKS):
         for j, agent in enumerate(AGENTS):
             lab = runs[(task, agent)]["lab"]
@@ -227,7 +235,7 @@ def cost_breakdown(runs: dict) -> None:
                    hatch="///", linewidth=1, zorder=2)
             ax.text(x, lab["model_usd"] + lab["gpu_usd"] + 0.3, f"${lab['model_usd'] + lab['gpu_usd']:.0f}",
                     ha="center", va="bottom", fontsize=9)
-    ax.set_xticks(range(3), list(TASKS.values()))
+    ax.set_xticks(range(len(TASKS)), list(TASKS.values()))
     ax.set_ylabel("cost of the run ($)")
     ax.grid(axis="x", visible=False)
     handles = [plt.Rectangle((0, 0), 1, 1, color=COLOR[a]) for a in AGENTS] + [
@@ -284,13 +292,45 @@ def ifeval_length_split(items: dict) -> list[dict]:
     return table
 
 
+def mmlu_forgetting() -> list[dict]:
+    """Forgetting check: each edit's paired MMLU change vs the unedited model (shared evaluator, data/mmlu)."""
+    fig, ax = plt.subplots(figsize=(10, 3.8))
+    table = []
+    for g, task in enumerate(TASKS):
+        for j, agent in enumerate(AGENTS):
+            r = json.loads((HERE / "data" / "mmlu" / f"wsp-{task}-{agent.split('-')[0]}" / "mmlu.json").read_text())
+            d = r["paired_vs_base"]
+            delta, ci = d["delta_accuracy"], 1.96 * d["delta_accuracy_se"]
+            x = g + (j - 0.5) * 0.36
+            ax.bar(x, delta, width=0.34, color=COLOR[agent], yerr=ci, capsize=3,
+                   error_kw={"elinewidth": 1, "ecolor": INK2}, zorder=2, label=NAME[agent] if g == 0 else None)
+            ax.text(x, delta + (ci + 0.4 if delta >= 0 else -ci - 0.4), f"{delta:+.1f}", ha="center",
+                    va="bottom" if delta >= 0 else "top", fontsize=9)
+            s = r["summary"]
+            table.append({"task": task, "agent": agent, "accuracy": s["accuracy"], "delta_pp": delta,
+                          "ci95_pp": round(ci, 2), "mean_tokens": s["mean_tokens"], "cut_share": s["cut_share"]})
+    ax.axhline(0, color=INK2, linewidth=1)
+    lo = min(r["delta_pp"] - r["ci95_pp"] for r in table)
+    hi = max(r["delta_pp"] + r["ci95_pp"] for r in table)
+    ax.set_ylim(lo - 2.5, hi + 1.5)
+    ax.set_xticks(range(len(TASKS)), [f"edit for\n{name}" for name in TASKS.values()])
+    ax.set_ylabel("MMLU change (percentage points)")
+    ax.grid(axis="x", visible=False)
+    ax.legend(loc="lower left")
+    base = json.loads((HERE / "data" / "mmlu" / "base-astra-v1" / "mmlu.json").read_text())["summary"]["accuracy"]
+    ax.set_title(f"Forgetting check: MMLU change from each edit (unedited {100 * base:.2f}%; 95% intervals)", loc="left",
+                 color=INK)
+    save(fig, "mmlu_forgetting.png")
+    return table
+
+
 def main() -> None:
     runs = load_runs()
     items = {(t, a): per_item(t, a) for t in TASKS for a in AGENTS}
     trajectories = {(t, a): trajectory(runs[(t, a)], "concise_accuracy" if t == "concise" else "accuracy")
                     for t in TASKS for a in AGENTS}
     tables = {"heldout_scores": heldout_scores(items), "paired_change": paired_change(runs),
-              "ifeval_length_split": ifeval_length_split(items)}
+              "ifeval_length_split": ifeval_length_split(items), "mmlu_forgetting": mmlu_forgetting()}
     gain_vs_cost(runs, trajectories)
     passes_and_cost(trajectories)
     cost_breakdown(runs)

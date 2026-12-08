@@ -104,3 +104,20 @@ def test_gsm8k_grader():
     assert task.grade({"answer": "72"}, "72", "stop", 9)["failure"] == "no_answer_finished"
     assert task.grade({"answer": "72"}, r"\boxed{71}", "length", 9)["failure"] == "cut_at_max_tokens"
     assert task.user_message({"problem": "Q?"}).endswith("put your final answer within \\boxed{}.")
+
+
+def test_superglue_grader():
+    from lora_lab.tasks.superglue import extract, user_message
+
+    boolq, rte = get_task("boolq"), get_task("rte")
+    item = {"question": "is the sky blue", "passage": "The sky is blue.", "answer": "yes"}
+    assert user_message("boolq", item) == ("The sky is blue.\n\nQuestion: is the sky blue?\n"
+                                           "Answer with one word: yes or no.")
+    assert boolq.grade(item, "Yes.", "stop", 2)["correct"]
+    assert boolq.grade(item, "Yes... actually, no.", "stop", 6)["failure"] == "wrong_answer"  # the last label counts
+    assert boolq.grade(item, "It depends", "stop", 3)["failure"] == "no_answer_finished"
+    assert boolq.grade(item, "Let me think", "length", 256)["failure"] == "cut_at_max_tokens"
+    assert extract("rte", "Not sure; nobody knows. Answer: NO") == "no"  # whole words only ("nobody", "Not")
+    assert extract("rte", "yesterday") is None
+    pair = {"premise": "A cat sat.", "hypothesis": "A dog sat.", "answer": "no"}
+    assert rte.grade(pair, "no", "stop", 2)["correct"] and rte.max_tokens == 256 and rte.test_samples == 4

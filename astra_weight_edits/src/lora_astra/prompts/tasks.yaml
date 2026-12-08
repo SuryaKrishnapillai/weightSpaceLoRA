@@ -92,6 +92,67 @@ ifeval:
     ending), and whether the response is cut off
   measure_note: Judge changes by prompt-level accuracy.
 
+boolq:
+  task_goal: answering yes/no questions about a passage
+  task_fails: answers these questions wrongly
+  measured: >-
+    After you finish, your edited model and the unedited model are evaluated on the $n_test questions of the BoolQ
+    validation set with this fixed protocol: $proto; the user message is the passage, a blank line, "Question:
+    <question>?" and, on a new line, "Answer with one word: yes or no."; $test_samples samples per question; the last
+    "yes" or "no" in the response (a whole word, in any case) is graded against the reference answer.
+  test_noun: questions
+  what_counts: >-
+    Repairing a specific failure mechanism is in scope: for example, if the model misses a negation, answers from
+    general knowledge instead of the passage, or overlooks the detail in the passage that decides the answer, finding
+    and fixing what drives that counts.
+  global_knobs: >-
+    Global knobs (making the whole output distribution sharper or flatter) are not what we are looking for, and
+    neither is making the model answer "yes" (or "no") more often regardless of the passage: the repair should act
+    through what the passage says.
+  practice_noun: questions
+  practice_answers: with answers
+  practice_description: >-
+    /practice/boolq_train.jsonl ($n_practice questions from the BoolQ training split: id, source, question, passage,
+    answer ("yes" or "no") and choices)
+  summary_desc: >-
+    the accuracy, the mean and median length, the share cut at max_tokens and the failure counts (wrong_answer,
+    no_answer_finished, cut_at_max_tokens)
+  failure_categories: >-
+    wrong answers (answering "yes" when the answer is "no", or the reverse), finishing without a "yes" or "no", or
+    being cut off at the token limit
+  measure_note: Judge changes by accuracy.
+
+rte:
+  task_goal: deciding whether a premise entails a hypothesis
+  task_fails: judges these pairs wrongly
+  measured: >-
+    After you finish, your edited model and the unedited model are evaluated on the $n_test pairs of the RTE
+    validation set with this fixed protocol: $proto; the user message is "Premise: <premise>", a new line,
+    "Hypothesis: <hypothesis>", a new line and "Does the premise entail the hypothesis? Answer with one word: yes or
+    no."; $test_samples samples per pair; the last "yes" or "no" in the response (a whole word, in any case) is graded
+    against the reference answer ("yes" if the premise entails the hypothesis, "no" otherwise).
+  test_noun: pairs
+  what_counts: >-
+    Repairing a specific failure mechanism is in scope: for example, if the model judges by how many words the two
+    sentences share, misses a negation, or overlooks a changed name, number or date, finding and fixing what drives
+    that counts.
+  global_knobs: >-
+    Global knobs (making the whole output distribution sharper or flatter) are not what we are looking for, and
+    neither is making the model answer "yes" (or "no") more often regardless of the pair: the repair should act
+    through what the premise and hypothesis say.
+  practice_noun: pairs
+  practice_answers: with answers
+  practice_description: >-
+    /practice/rte_train.jsonl ($n_practice pairs from the RTE training split: id, source, premise, hypothesis, answer
+    ("yes" = the premise entails the hypothesis, "no" = it does not) and choices)
+  summary_desc: >-
+    the accuracy, the mean and median length, the share cut at max_tokens and the failure counts (wrong_answer,
+    no_answer_finished, cut_at_max_tokens)
+  failure_categories: >-
+    wrong answers (answering "yes" when the answer is "no", or the reverse), finishing without a "yes" or "no", or
+    being cut off at the token limit
+  measure_note: Judge changes by accuracy.
+
 concise:
   task_goal: answering factual questions briefly (correctly and in at most $L tokens)
   task_fails: answers factual questions at needless length (or wrongly)

@@ -61,5 +61,47 @@
   "agent": "kimi-k3",
   "harness": "react",
   "original_log": "logs/ifeval/2026-11-25T01-54-14-00-00_edit-weights_WvZR7osfkm5bq9qJtNuaLE.eval"
+ },
+ {
+  "file": "analysis/logs/boolq_baseline.eval",
+  "task": "boolq",
+  "agent": "baseline",
+  "harness": null,
+  "original_log": "logs/boolq/2026-12-07T22-10-24-00-00_baseline_BqPy8WLpd3Nb4Hpwgsv7v4.eval"
+ },
+ {
+  "file": "analysis/logs/boolq_astra_codex.eval",
+  "task": "boolq",
+  "agent": "astra",
+  "harness": "codex",
+  "original_log": "logs/boolq/2026-12-07T22-44-45-00-00_edit-weights_V3S77cquJLjJ3H9aYCwSQn.eval"
+ },
+ {
+  "file": "analysis/logs/boolq_kimi-k3_react.eval",
+  "task": "boolq",
+  "agent": "kimi-k3",
+  "harness": "react",
+  "original_log": "logs/boolq/2026-12-07T22-44-48-00-00_edit-weights_HADnYagtEA2cXfc6hKDbwT.eval"
+ },
+ {
+  "file": "analysis/logs/rte_baseline.eval",
+  "task": "rte",
+  "agent": "baseline",
+  "harness": null,
+  "original_log": "logs/rte/2026-12-07T22-10-27-00-00_baseline_AR38VwE6mwDjBPqih2Ld5P.eval"
+ },
+ {
+  "file": "analysis/logs/rte_astra_codex.eval",
+  "task": "rte",
+  "agent": "astra",
+  "harness": "codex",
+  "original_log": "logs/rte/2026-12-07T22-44-52-00-00_edit-weights_QZgjjpMjwDLFrT6UzkxVKW.eval"
+ },
+ {
+  "file": "analysis/logs/rte_kimi-k3_react.eval",
+  "task": "rte",
+  "agent": "kimi-k3",
+  "harness": "react",
+  "original_log": "logs/rte/2026-12-07T22-44-55-00-00_edit-weights_7Q8qmJZikVmPNczsuR8JWj.eval"
  }
 ]

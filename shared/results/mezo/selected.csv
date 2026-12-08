@@ -1,0 +1,16 @@
+task,run_id,learning_rate,epsilon,step,role,eval_set,metric,items,generations,base,mezo,delta_pp,delta_se_pp,base_mean_tokens,mezo_mean_tokens,mezo_cut_share,eval_usd
+gsm8k,gsm8k-mezo-lr1e-07-eps0.001-final,1e-07,0.001,1000,test,gsm8k,accuracy,1319,5276,0.6281,0.6247,-0.34,0.58,268.4,262.9,0.0008,0.2348
+gsm8k,gsm8k-mezo-lr1e-07-eps0.001-final,1e-07,0.001,1000,forgetting,mmlu,accuracy,14042,14042,0.4425,0.4456,0.31,0.31,144.5,132.7,0.0046,0.1226
+ifeval,ifeval-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,1000,test,ifeval,accuracy,541,4328,0.5684,0.5714,0.3,0.46,221.1,231.7,0.0333,0.2655
+ifeval,ifeval-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,1000,test,ifeval,instruction_accuracy,541,4328,0.6975,0.696,-0.14,0.39,221.1,231.7,0.0333,0.2655
+ifeval,ifeval-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,1000,test,smoltalk,accuracy,1766,14128,0.7198,0.7186,-0.13,0.26,140.0,143.3,0.0196,0.1202
+ifeval,ifeval-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,1000,test,smoltalk,instruction_accuracy,1766,14128,0.8993,0.8991,-0.02,0.11,140.0,143.3,0.0196,0.1202
+ifeval,ifeval-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,1000,forgetting,mmlu,accuracy,14042,14042,0.4425,0.4391,-0.33,0.28,144.5,149.2,0.0031,0.3067
+concise,concise-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,250,test,concise,concise_accuracy,1000,1000,0.036,0.084,4.8,0.77,52.9,33.0,0.002,0.1751
+concise,concise-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,250,test,concise,accuracy,1000,1000,0.127,0.112,-1.5,0.79,52.9,33.0,0.002,0.1751
+concise,concise-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,250,test,concise,short_share,1000,1000,0.349,0.673,32.4,1.6,52.9,33.0,0.002,0.1751
+concise,concise-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,250,forgetting,mmlu,accuracy,14042,14042,0.4425,0.401,-4.14,0.46,144.5,61.8,0.0027,0.3206
+boolq,boolq-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,125,test,boolq,accuracy,3270,13080,0.6849,0.6998,1.49,0.36,2.1,2.0,0.0,0.0501
+boolq,boolq-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,125,forgetting,mmlu,accuracy,14042,14042,0.4425,0.4389,-0.36,0.28,144.5,144.3,0.0042,0.1298
+rte,rte-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,2000,test,rte,accuracy,277,1108,0.5442,0.6805,13.63,3.5,2.0,2.0,0.0,0.0326
+rte,rte-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,2000,forgetting,mmlu,accuracy,14042,14042,0.4425,0.4384,-0.41,0.35,144.5,138.2,0.0038,0.135

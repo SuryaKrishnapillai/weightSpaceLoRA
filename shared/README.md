@@ -157,6 +157,9 @@ uv run python -m weightspace_bench.selection report --study rte-lora      # test
 `dev` gathers a study's runs and scores any checkpoint their training jobs haven't already scored. MeZO runs are
 `full:weightspace-mezo-runs/<run id>`. The study file `results/studies/<study>.json` keeps every candidate's dev score and cost, the pick and the test result.
 
+The MeZO studies (`mezo-<task>-final`) are flattened into CSVs of checkpoint times, run costs, dev scores, test
+results and MMLU forgetting in [results/mezo/](results/mezo/README.md).
+
 ## Protocol (`weightspace_bench/protocol.py`, version `astra-v1`)
 
 | | |
