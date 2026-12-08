@@ -1,0 +1,16 @@
+task,run_id,learning_rate,epsilon,steps,stop_reason,examples_seen,adaptation_seconds,worker_seconds,adaptation_usd,worker_usd,validation_usd,best_dev_score,gpu
+gsm8k,gsm8k-mezo-lr1e-06-eps0.001-final,1e-06,0.001,2000,step_limit,31972,289.9,479.4,0.3435,0.568,0.3824,0.6815,NVIDIA H100 80GB HBM3
+gsm8k,gsm8k-mezo-lr1e-07-eps0.001-final,1e-07,0.001,2000,step_limit,31972,264.9,418.9,0.3139,0.4964,0.3699,0.7005,NVIDIA H100 80GB HBM3
+gsm8k,gsm8k-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,2000,step_limit,31972,288.5,483.0,0.3418,0.5723,0.4554,0.692,NVIDIA H100 80GB HBM3
+ifeval,ifeval-mezo-lr1e-06-eps0.001-final,1e-06,0.001,2000,step_limit,32000,484.7,674.9,0.5743,0.7997,0.3553,0.717,NVIDIA H100 80GB HBM3
+ifeval,ifeval-mezo-lr1e-07-eps0.001-final,1e-07,0.001,2000,step_limit,32000,506.4,742.5,0.6001,0.8798,0.3606,0.7225,NVIDIA H100 80GB HBM3
+ifeval,ifeval-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,2000,step_limit,32000,506.3,700.7,0.6,0.8303,0.3264,0.7235,NVIDIA H100 80GB HBM3
+concise,concise-mezo-lr1e-06-eps0.001-final,1e-06,0.001,2000,step_limit,31984,124.6,248.3,0.1476,0.2942,0.0872,0.056,NVIDIA H100 80GB HBM3
+concise,concise-mezo-lr1e-07-eps0.001-final,1e-07,0.001,2000,step_limit,31984,205.8,350.4,0.2438,0.4152,0.0878,0.114,NVIDIA H100 80GB HBM3
+concise,concise-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,2000,step_limit,31984,206.3,378.9,0.2444,0.449,0.2465,0.114,NVIDIA H100 80GB HBM3
+boolq,boolq-mezo-lr1e-06-eps0.001-final,1e-06,0.001,2000,step_limit,31994,262.3,405.1,0.3107,0.4801,0.0916,0.683,NVIDIA H100 80GB HBM3
+boolq,boolq-mezo-lr1e-07-eps0.001-final,1e-07,0.001,2000,step_limit,31994,284.9,467.6,0.3376,0.5541,0.2353,0.696,NVIDIA H100 80GB HBM3
+boolq,boolq-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,2000,step_limit,31994,286.0,471.1,0.3388,0.5582,0.2438,0.702,NVIDIA H100 80GB HBM3
+rte,rte-mezo-lr1e-06-eps0.001-final,1e-06,0.001,2000,step_limit,32000,174.1,288.1,0.2063,0.3414,0.2089,0.737,NVIDIA H100 80GB HBM3
+rte,rte-mezo-lr1e-07-eps0.001-final,1e-07,0.001,2000,step_limit,32000,210.1,315.5,0.249,0.3739,0.2569,0.762,NVIDIA H100 80GB HBM3
+rte,rte-mezo-lr1e-07-eps0.0003-final,1e-07,0.0003,2000,step_limit,32000,173.8,248.7,0.206,0.2947,0.0632,0.762,NVIDIA H100 80GB HBM3

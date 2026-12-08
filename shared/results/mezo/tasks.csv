@@ -1,0 +1,6 @@
+task,selected_run,selected_step,dev_metric,selected_dev_score,base_dev_score,selected_adaptation_usd,training_steps_usd_all_runs,training_worker_usd_all_runs,validation_usd_all_checkpoints,test_usd
+gsm8k,gsm8k-mezo-lr1e-07-eps0.001-final,1000,accuracy,0.7005,0.696,0.157,0.9992,1.6367,1.2077,0.2348
+ifeval,ifeval-mezo-lr1e-07-eps0.0003-final,1000,accuracy,0.7235,0.722,0.3004,1.7744,2.5098,1.0423,0.3857
+concise,concise-mezo-lr1e-07-eps0.0003-final,250,concise_accuracy,0.114,0.048,0.0308,0.6359,1.1584,0.4215,0.1751
+boolq,boolq-mezo-lr1e-07-eps0.0003-final,125,accuracy,0.702,0.688,0.0217,0.9871,1.5923,0.5707,0.0501
+rte,rte-mezo-lr1e-07-eps0.0003-final,2000,accuracy,0.762,0.532,0.206,0.6613,1.0099,0.529,0.0326

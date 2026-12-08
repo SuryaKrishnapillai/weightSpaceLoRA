@@ -1,0 +1,21 @@
+{
+  "status": "step_limit",
+  "steps": 2000,
+  "last_evaluated_step": 2000,
+  "worker_seconds": 350.391155452,
+  "estimated_worker_usd": 0.4151854879181839,
+  "adaptation_seconds": 205.79117483600203,
+  "adaptation_usd": 0.24384607888667556,
+  "training_examples_seen": 31984,
+  "dev_evaluation": {
+    "call": "fc-01M99JTB1B3PVJ7V9WZS85EPTF",
+    "dev_set": "concise_dev",
+    "outs": [
+      "full_weightspace-mezo-runs_concise-mezo-lr1e-07-eps0.001-final_step-0000125_model",
+      "full_weightspace-mezo-runs_concise-mezo-lr1e-07-eps0.001-final_step-0000250_model",
+      "full_weightspace-mezo-runs_concise-mezo-lr1e-07-eps0.001-final_step-0000500_model",
+      "full_weightspace-mezo-runs_concise-mezo-lr1e-07-eps0.001-final_step-0001000_model",
+      "full_weightspace-mezo-runs_concise-mezo-lr1e-07-eps0.001-final_step-0002000_model"
+    ]
+  }
+}

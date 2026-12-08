@@ -1,0 +1,52 @@
+{
+  "call": "fc-01M99K0W6ME56DP2GSNY7NJEQS",
+  "dev_set": "boolq_dev",
+  "outs": [
+    "full_weightspace-mezo-runs_boolq-mezo-lr1e-06-eps0.001-final_step-0000125_model",
+    "full_weightspace-mezo-runs_boolq-mezo-lr1e-06-eps0.001-final_step-0000250_model",
+    "full_weightspace-mezo-runs_boolq-mezo-lr1e-06-eps0.001-final_step-0000500_model",
+    "full_weightspace-mezo-runs_boolq-mezo-lr1e-06-eps0.001-final_step-0001000_model",
+    "full_weightspace-mezo-runs_boolq-mezo-lr1e-06-eps0.001-final_step-0002000_model"
+  ],
+  "steps": 2000,
+  "max_steps": 2000,
+  "completed": true,
+  "stop_reason": "step_limit",
+  "wall_seconds": 405.144784977,
+  "worker_usd": 0.48006415861494683,
+  "adaptation_seconds": 262.2510873680028,
+  "adaptation_usd": 0.31074655844409393,
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "checkpoints": [
+    {
+      "step": 125,
+      "adaptation_usd": 0.01990306737024661,
+      "worker_usd": 0.037068398963596004,
+      "wall_seconds": 31.2834613
+    },
+    {
+      "step": 250,
+      "adaptation_usd": 0.039430776290039146,
+      "worker_usd": 0.07993800838740998,
+      "wall_seconds": 67.46278937600005
+    },
+    {
+      "step": 500,
+      "adaptation_usd": 0.07834016315506825,
+      "worker_usd": 0.14514332560258367,
+      "wall_seconds": 122.49208858200018
+    },
+    {
+      "step": 1000,
+      "adaptation_usd": 0.15579786197816994,
+      "worker_usd": 0.25682365320678596,
+      "wall_seconds": 216.74345374100017
+    },
+    {
+      "step": 2000,
+      "adaptation_usd": 0.31074655844409393,
+      "worker_usd": 0.45917247874454836,
+      "wall_seconds": 387.513485083
+    }
+  ]
+}

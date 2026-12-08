@@ -1,0 +1,6 @@
+{
+  "total_parameters": 596049920,
+  "trainable_parameters": 596049920,
+  "parameterization": "full",
+  "matmul_precision": "high"
+}

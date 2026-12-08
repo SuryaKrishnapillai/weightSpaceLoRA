@@ -1,0 +1,432 @@
+[
+  {
+    "step": 0,
+    "training_forward_passes": 0,
+    "training_examples_seen": 0,
+    "adaptation_seconds": 0.0,
+    "adaptation_usd": 0.0,
+    "worker_usd_before_eval": 0.01900844122320132,
+    "worker_usd_after_eval": 0.0217410288094494,
+    "eval_seconds": 2.3061367739999987,
+    "wall_seconds": 18.348098444999998,
+    "directory": "step-0000000",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.485927405581482,
+        "perplexity,none": 4.419061775545685,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.485927405581482,
+        "unseen_prompt_perplexity,none": 4.419061775545685
+      }
+    }
+  },
+  {
+    "step": 125,
+    "training_forward_passes": 250,
+    "training_examples_seen": 2000,
+    "adaptation_seconds": 18.224709100000016,
+    "adaptation_usd": 0.02159482230677202,
+    "worker_usd_before_eval": 0.045843320768620764,
+    "worker_usd_after_eval": 0.04797534890056437,
+    "eval_seconds": 1.7993013300000058,
+    "wall_seconds": 40.488259883000005,
+    "directory": "step-0000125",
+    "checkpoint": "model",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.463750289221281,
+        "perplexity,none": 4.322138440789524,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.463750289221281,
+        "unseen_prompt_perplexity,none": 4.322138440789524
+      }
+    }
+  },
+  {
+    "step": 250,
+    "training_forward_passes": 500,
+    "training_examples_seen": 4000,
+    "adaptation_seconds": 36.28665892400005,
+    "adaptation_usd": 0.04299678789222614,
+    "worker_usd_before_eval": 0.08920495257793593,
+    "worker_usd_after_eval": 0.09132464945835529,
+    "eval_seconds": 1.7888945079999985,
+    "wall_seconds": 77.072417934,
+    "directory": "step-0000250",
+    "checkpoint": "model",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.4459772175879422,
+        "perplexity,none": 4.2459993813870485,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.4459772175879422,
+        "unseen_prompt_perplexity,none": 4.2459993813870485
+      }
+    }
+  },
+  {
+    "step": 375,
+    "training_forward_passes": 750,
+    "training_examples_seen": 6000,
+    "adaptation_seconds": 54.35394126800013,
+    "adaptation_usd": 0.06440507208727872,
+    "worker_usd_before_eval": 0.13406941635201092,
+    "worker_usd_after_eval": 0.1361955221755898,
+    "eval_seconds": 1.794303264000007,
+    "wall_seconds": 114.940689815,
+    "directory": "step-0000375",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.4318237937595986,
+        "perplexity,none": 4.186327231303645,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.4318237937595986,
+        "unseen_prompt_perplexity,none": 4.186327231303645
+      }
+    }
+  },
+  {
+    "step": 500,
+    "training_forward_passes": 1000,
+    "training_examples_seen": 7993,
+    "adaptation_seconds": 72.43468981400004,
+    "adaptation_usd": 0.08582931265440494,
+    "worker_usd_before_eval": 0.15873446229094743,
+    "worker_usd_after_eval": 0.16085296772008775,
+    "eval_seconds": 1.7878889959999924,
+    "wall_seconds": 135.750065591,
+    "directory": "step-0000500",
+    "checkpoint": "model",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.4172498326674567,
+        "perplexity,none": 4.12575829782367,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.4172498326674567,
+        "unseen_prompt_perplexity,none": 4.12575829782367
+      }
+    }
+  },
+  {
+    "step": 625,
+    "training_forward_passes": 1250,
+    "training_examples_seen": 9993,
+    "adaptation_seconds": 90.85559590500004,
+    "adaptation_usd": 0.10765661269975266,
+    "worker_usd_before_eval": 0.21732652312791467,
+    "worker_usd_after_eval": 0.21944037966207064,
+    "eval_seconds": 1.7839656129999923,
+    "wall_seconds": 185.194257555,
+    "directory": "step-0000625",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.4024835531392073,
+        "perplexity,none": 4.065283788122326,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.4024835531392073,
+        "unseen_prompt_perplexity,none": 4.065283788122326
+      }
+    }
+  },
+  {
+    "step": 750,
+    "training_forward_passes": 1500,
+    "training_examples_seen": 11993,
+    "adaptation_seconds": 109.04790543299991,
+    "adaptation_usd": 0.12921304410567028,
+    "worker_usd_before_eval": 0.24210520276095518,
+    "worker_usd_after_eval": 0.24422730899845654,
+    "eval_seconds": 1.7909278580000034,
+    "wall_seconds": 206.112909731,
+    "directory": "step-0000750",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.387854801208241,
+        "perplexity,none": 4.006246632834015,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.387854801208241,
+        "unseen_prompt_perplexity,none": 4.006246632834015
+      }
+    }
+  },
+  {
+    "step": 875,
+    "training_forward_passes": 1750,
+    "training_examples_seen": 13986,
+    "adaptation_seconds": 126.93296638699987,
+    "adaptation_usd": 0.1504054105312839,
+    "worker_usd_before_eval": 0.26648852348927426,
+    "worker_usd_after_eval": 0.26860651680428504,
+    "eval_seconds": 1.7874568029999978,
+    "wall_seconds": 226.687469875,
+    "directory": "step-0000875",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.3750495619409007,
+        "perplexity,none": 3.955272749057054,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.3750495619409007,
+        "unseen_prompt_perplexity,none": 3.955272749057054
+      }
+    }
+  },
+  {
+    "step": 1000,
+    "training_forward_passes": 2000,
+    "training_examples_seen": 15986,
+    "adaptation_seconds": 145.02482677099997,
+    "adaptation_usd": 0.1718428177374933,
+    "worker_usd_before_eval": 0.2910285613599888,
+    "worker_usd_after_eval": 0.29314463834298593,
+    "eval_seconds": 1.7858395359999975,
+    "wall_seconds": 247.396143489,
+    "directory": "step-0001000",
+    "checkpoint": "model",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.3575402866458868,
+        "perplexity,none": 3.8866215597972937,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.3575402866458868,
+        "unseen_prompt_perplexity,none": 3.8866215597972937
+      }
+    }
+  },
+  {
+    "step": 1125,
+    "training_forward_passes": 2250,
+    "training_examples_seen": 17986,
+    "adaptation_seconds": 163.06256425099954,
+    "adaptation_usd": 0.1932160936322944,
+    "worker_usd_before_eval": 0.35601849495107063,
+    "worker_usd_after_eval": 0.35813560928650073,
+    "eval_seconds": 1.7867149979999795,
+    "wall_seconds": 302.24454755299996,
+    "directory": "step-0001125",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.3413074038332358,
+        "perplexity,none": 3.824039802862112,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.3413074038332358,
+        "unseen_prompt_perplexity,none": 3.824039802862112
+      }
+    }
+  },
+  {
+    "step": 1250,
+    "training_forward_passes": 2500,
+    "training_examples_seen": 19986,
+    "adaptation_seconds": 181.16427312799934,
+    "adaptation_usd": 0.214665170514829,
+    "worker_usd_before_eval": 0.38079709721475974,
+    "worker_usd_after_eval": 0.3829171184350363,
+    "eval_seconds": 1.7891682310000192,
+    "wall_seconds": 323.158625422,
+    "directory": "step-0001250",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.3282244090973736,
+        "perplexity,none": 3.7743357580925907,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.3282244090973736,
+        "unseen_prompt_perplexity,none": 3.7743357580925907
+      }
+    }
+  },
+  {
+    "step": 1375,
+    "training_forward_passes": 2750,
+    "training_examples_seen": 21979,
+    "adaptation_seconds": 199.19883574799977,
+    "adaptation_usd": 0.23603468445451992,
+    "worker_usd_before_eval": 0.4053688107496434,
+    "worker_usd_after_eval": 0.4074822796004889,
+    "eval_seconds": 1.7836384319999752,
+    "wall_seconds": 343.890118827,
+    "directory": "step-0001375",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.3181297895618138,
+        "perplexity,none": 3.7364269341055767,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.3181297895618138,
+        "unseen_prompt_perplexity,none": 3.7364269341055767
+      }
+    }
+  },
+  {
+    "step": 1500,
+    "training_forward_passes": 3000,
+    "training_examples_seen": 23979,
+    "adaptation_seconds": 217.34971000099918,
+    "adaptation_usd": 0.25754201837438395,
+    "worker_usd_before_eval": 0.43006241886880625,
+    "worker_usd_after_eval": 0.43217711437016426,
+    "eval_seconds": 1.784673650000002,
+    "wall_seconds": 364.731048822,
+    "directory": "step-0001500",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.305477876930852,
+        "perplexity,none": 3.6894517763902033,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.305477876930852,
+        "unseen_prompt_perplexity,none": 3.6894517763902033
+      }
+    }
+  },
+  {
+    "step": 1625,
+    "training_forward_passes": 3250,
+    "training_examples_seen": 25979,
+    "adaptation_seconds": 234.91986244999882,
+    "adaptation_usd": 0.2783612434142526,
+    "worker_usd_before_eval": 0.45508529511107165,
+    "worker_usd_after_eval": 0.4571955502858788,
+    "eval_seconds": 1.7809262860000104,
+    "wall_seconds": 385.84507838999997,
+    "directory": "step-0001625",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.2947180855450122,
+        "perplexity,none": 3.6499668506702663,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.2947180855450122,
+        "unseen_prompt_perplexity,none": 3.6499668506702663
+      }
+    }
+  },
+  {
+    "step": 1750,
+    "training_forward_passes": 3500,
+    "training_examples_seen": 27972,
+    "adaptation_seconds": 252.94206946199856,
+    "adaptation_usd": 0.29971611694691136,
+    "worker_usd_before_eval": 0.48006241227392626,
+    "worker_usd_after_eval": 0.48218195429478095,
+    "eval_seconds": 1.788763815999971,
+    "wall_seconds": 406.93207498799995,
+    "directory": "step-0001750",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.2842186024233129,
+        "perplexity,none": 3.611844567673683,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.2842186024233129,
+        "unseen_prompt_perplexity,none": 3.611844567673683
+      }
+    }
+  },
+  {
+    "step": 1875,
+    "training_forward_passes": 3750,
+    "training_examples_seen": 29972,
+    "adaptation_seconds": 270.65235773799867,
+    "adaptation_usd": 0.3207013917309094,
+    "worker_usd_before_eval": 0.5044990825997866,
+    "worker_usd_after_eval": 0.5066123776821141,
+    "eval_seconds": 1.7834917819999987,
+    "wall_seconds": 427.54985795,
+    "directory": "step-0001875",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.2756906499800031,
+        "perplexity,none": 3.5811738938710556,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.2756906499800031,
+        "unseen_prompt_perplexity,none": 3.5811738938710556
+      }
+    }
+  },
+  {
+    "step": 2000,
+    "training_forward_passes": 4000,
+    "training_examples_seen": 31972,
+    "adaptation_seconds": 288.4769510309987,
+    "adaptation_usd": 0.341822108815651,
+    "worker_usd_before_eval": 0.5290899143828197,
+    "worker_usd_after_eval": 0.531206979881772,
+    "eval_seconds": 1.7866737829999693,
+    "wall_seconds": 448.306197787,
+    "directory": "step-0002000",
+    "checkpoint": "model",
+    "scores": {
+      "gsm8k/dev": {
+        "name": "gsm8k/dev",
+        "sample_len": 500,
+        "completion_tokens": 46892,
+        "token_nll,none": 1.265058021298104,
+        "perplexity,none": 3.5432983169128085,
+        "unseen_prompt_examples": 500,
+        "unseen_prompt_completion_tokens": 46892,
+        "unseen_prompt_token_nll,none": 1.265058021298104,
+        "unseen_prompt_perplexity,none": 3.5432983169128085
+      }
+    }
+  }
+]

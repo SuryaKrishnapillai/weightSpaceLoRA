@@ -1,0 +1,228 @@
+{
+ "set": "gsm8k",
+ "checkpoint": "full:weightspace-mezo-runs/gsm8k-mezo-lr1e-07-eps0.001-final/step-0001000/model",
+ "protocol": {
+  "version": "astra-v1",
+  "model": "Qwen/Qwen3-0.6B",
+  "model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "enable_thinking": false,
+  "sampling": {
+   "temperature": 0.7,
+   "top_p": 0.8,
+   "top_k": 20,
+   "min_p": 0.0,
+   "presence_penalty": 0.0
+  },
+  "vllm": "0.33.0",
+  "engine": {
+   "dtype": "bfloat16",
+   "max_model_len": 16384,
+   "seed": 0,
+   "enable_prefix_caching": false,
+   "gpu_memory_utilization": 0.55
+  },
+  "eval_sets": {
+   "gsm8k": {
+    "name": "gsm8k",
+    "task": "gsm8k",
+    "samples": 4,
+    "max_tokens": 4096,
+    "dev": false
+   },
+   "ifeval": {
+    "name": "ifeval",
+    "task": "ifeval",
+    "samples": 8,
+    "max_tokens": 2048,
+    "dev": false
+   },
+   "smoltalk": {
+    "name": "smoltalk",
+    "task": "ifeval",
+    "samples": 8,
+    "max_tokens": 2048,
+    "dev": false
+   },
+   "concise": {
+    "name": "concise",
+    "task": "concise",
+    "samples": 1,
+    "max_tokens": 1024,
+    "dev": false
+   },
+   "gsm8k_dev": {
+    "name": "gsm8k_dev",
+    "task": "gsm8k",
+    "samples": 4,
+    "max_tokens": 4096,
+    "dev": true
+   },
+   "ifeval_dev": {
+    "name": "ifeval_dev",
+    "task": "ifeval",
+    "samples": 4,
+    "max_tokens": 2048,
+    "dev": true
+   },
+   "concise_dev": {
+    "name": "concise_dev",
+    "task": "concise",
+    "samples": 1,
+    "max_tokens": 1024,
+    "dev": true
+   },
+   "boolq": {
+    "name": "boolq",
+    "task": "boolq",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "cb": {
+    "name": "cb",
+    "task": "cb",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "copa": {
+    "name": "copa",
+    "task": "copa",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "rte": {
+    "name": "rte",
+    "task": "rte",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "wic": {
+    "name": "wic",
+    "task": "wic",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "wsc": {
+    "name": "wsc",
+    "task": "wsc",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": false
+   },
+   "boolq_dev": {
+    "name": "boolq_dev",
+    "task": "boolq",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "cb_dev": {
+    "name": "cb_dev",
+    "task": "cb",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "copa_dev": {
+    "name": "copa_dev",
+    "task": "copa",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "rte_dev": {
+    "name": "rte_dev",
+    "task": "rte",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "wic_dev": {
+    "name": "wic_dev",
+    "task": "wic",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "wsc_dev": {
+    "name": "wsc_dev",
+    "task": "wsc",
+    "samples": 4,
+    "max_tokens": 256,
+    "dev": true
+   },
+   "mmlu": {
+    "name": "mmlu",
+    "task": "mmlu",
+    "samples": 1,
+    "max_tokens": 1024,
+    "dev": false
+   }
+  },
+  "max_concise_tokens": 32,
+  "seed": "sha256(f'{item_id}/{sample}')[:8] as int"
+ },
+ "data_sha256": "9bcbd8e4732e5f5b47d1546b85e743c2c8a1f10ff6b1764ae1c711b1e53a2967",
+ "items": 1319,
+ "limit": null,
+ "summary": {
+  "generations": 5276,
+  "graded": 5276,
+  "mean_tokens": 262.9,
+  "median_tokens": 241.0,
+  "cut_share": 0.0008,
+  "accuracy": 0.6247,
+  "items": 1319,
+  "accuracy_se": 0.0109,
+  "failures": {
+   "cut_at_max_tokens": 4,
+   "no_answer_finished": 8,
+   "wrong_answer": 1968
+  }
+ },
+ "paired_vs_base": {
+  "items": 1319,
+  "samples": 5276,
+  "delta_accuracy": -0.34,
+  "delta_accuracy_se": 0.58,
+  "delta_n_tokens": -5.53,
+  "delta_n_tokens_se": 2.08,
+  "wrong_to_right": 435,
+  "right_to_wrong": 453,
+  "base": {
+   "generations": 5276,
+   "graded": 5276,
+   "mean_tokens": 268.4,
+   "median_tokens": 246.0,
+   "cut_share": 0.0002,
+   "accuracy": 0.6281,
+   "items": 1319,
+   "accuracy_se": 0.011,
+   "failures": {
+    "cut_at_max_tokens": 1,
+    "no_answer_finished": 7,
+    "wrong_answer": 1954
+   }
+  }
+ },
+ "weights": {
+  "source_tensors": 310,
+  "source_dtype": "torch.float32",
+  "source_l2": 1440.834851,
+  "engine_parameters_not_overwritten": []
+ },
+ "code_version": {
+  "commit": "81eecf39972aeea71ba9486681858a9b6040660e",
+  "dirty": "False"
+ },
+ "gpu": "NVIDIA H100 80GB HBM3",
+ "cost": {
+  "seconds": 192.4,
+  "usd": 0.2348,
+  "rate_usd_per_second": 0.0012204400000000002
+ }
+}
