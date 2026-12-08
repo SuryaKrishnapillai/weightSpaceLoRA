@@ -1,11 +1,12 @@
 """Build practice pools (baked into the sandbox image) and held-out test sets (host only).
 
-    uv run python scripts/build_data.py [--tasks gsm8k,ifeval,concise,arith] [--arith-difficulty 8]
+    uv run python scripts/build_data.py [--tasks gsm8k,ifeval,concise,boolq,rte,arith] [--arith-difficulty 8]
 
 A practice item is dropped if its normalized text equals, or shares a 13-word window with, a test item (as in
 MIT's practice35.py)."""
 
 import argparse
+import hashlib
 import json
 import random
 import re
@@ -16,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "sandbox"))
 
 from lora_lab.tasks import arith, ifeval, write_jsonl  # noqa: E402
+from lora_lab.tasks import superglue  # noqa: E402
 from lora_lab.tasks.concise import normalize  # noqa: E402
 
 PRACTICE = ROOT / "sandbox" / "data" / "practice"
@@ -154,15 +156,63 @@ normalization).
 """)
 
 
+# BoolQ and RTE are built exactly as the shared evaluator builds them (shared/weightspace_bench/data.py on main,
+# 07c5cf6), from aps/super_glue at its pinned revision, and must match the hashes in shared/data/manifest.json, so that
+# the agents practise on the same rows LoRA and MeZO train on and are scored on the same held-out rows.
+SUPERGLUE_REVISION = "3de24cf8022e94f4ee4b9d55a6f539891524d646"
+SUPERGLUE_SHA256 = {
+    "boolq": {"practice": "ce6bdac70789e71f454fd689fdd572ef286153727e1058bf1b5828315da71564",
+              "test": "ef9f6a0d7bc411571044476351424452c1263da8a1900188fa65710486f8685b"},
+    "rte": {"practice": "31ca6a238969a922a7e1d0b474aea01e231c857a188ed17337a8206910ab13a9",
+            "test": "7f90cb799f081f0a3ab84eb69aaab58a6ef647cddfafa2c28b3a6ba5ce5eef06"},
+}
+SUPERGLUE_README = {
+    "boolq": """
+Practice questions (none is in the evaluation): the BoolQ training split (SuperGLUE, aps/super_glue). Fields: id,
+source, question, passage, answer ("yes" or "no") and choices.
+""",
+    "rte": """
+Practice pairs (none is in the evaluation): the RTE training split (SuperGLUE, aps/super_glue). Fields: id, source,
+premise, hypothesis, answer ("yes" = the premise entails the hypothesis, "no" = it does not) and choices.
+""",
+}
+
+
+def build_superglue(task: str) -> dict:
+    """Practice = the task's train split, held-out = its validation split (test labels are hidden). A practice row
+    whose prompt equals a held-out prompt (normalized words) is dropped."""
+    from datasets import load_dataset
+
+    config, labels = superglue.CONFIGS[task]
+
+    def rows(split: str, tag: str) -> list[dict]:
+        ds = load_dataset("aps/super_glue", config, split=split, revision=SUPERGLUE_REVISION)
+        return [{"id": f"{task}_{tag}_{r['idx']}", "source": "superglue",
+                 **{k: v for k, v in r.items() if k not in ("idx", "label")},
+                 "answer": labels[int(r["label"])], "choices": list(labels)} for r in ds]
+
+    test, train = rows("validation", "val"), rows("train", "train")
+    test_keys = {" ".join(words(superglue.user_message(task, t))) for t in test}
+    practice = [r for r in train if " ".join(words(superglue.user_message(task, r))) not in test_keys]
+    info = save(task, f"{task}_train.jsonl", practice, test, SUPERGLUE_README[task])
+    for kind, path in (("practice", PRACTICE / task / f"{task}_train.jsonl"), ("test", TEST / f"{task}.jsonl")):
+        got = hashlib.sha256(path.read_bytes()).hexdigest()
+        if got != SUPERGLUE_SHA256[task][kind]:
+            path.unlink()
+            raise RuntimeError(f"{task} {kind}: sha256 {got} differs from the shared evaluator's; file removed")
+    return info | {"dropped_as_test_duplicates": len(train) - len(practice)}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tasks", default="gsm8k,ifeval,concise,arith")
+    ap.add_argument("--tasks", default="gsm8k,ifeval,concise,boolq,rte,arith")
     ap.add_argument("--arith-difficulty", type=int, default=8)  # calibrated: base accuracy ~53%
     args = ap.parse_args()
     TEST.mkdir(parents=True, exist_ok=True)
     info = json.loads(INFO.read_text()) if INFO.exists() else {}
     builders = {"gsm8k": build_gsm8k, "arith": lambda: build_arith(args.arith_difficulty), "ifeval": build_ifeval,
-                "concise": build_concise}
+                "concise": build_concise, "boolq": lambda: build_superglue("boolq"),
+                "rte": lambda: build_superglue("rte")}
     for t in args.tasks.split(","):
         info[t] = builders[t]()
         print(t, info[t], flush=True)

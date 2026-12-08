@@ -19,7 +19,8 @@ m = sorted(n for n in NAMES if n.endswith("mlp.down_proj.weight"))[-1]
 W = load_original(m)
 torch.manual_seed(0)
 new = W.clone()
-new[:, :64] += 0.05 * torch.randn(W.shape[0], 64)
+k = min(64, W.shape[1])  # the tiny CPU test model has only 32 MLP neurons
+new[:, :k] += 0.05 * torch.randn(W.shape[0], k)
 msg = save_edit(m, new)
 res = {"load_matches": bool(torch.equal(load(m), new.to(torch.bfloat16).float())), "edited": edited(),
        "save_msg_ok": "entries differ" in msg}
