@@ -16,19 +16,22 @@ This repo is a ready-to-run harness for that question. It follows MIT's
   and MIT's system message ("Answer the user's request."), so every agent model gets the same scaffold.
   - `-T agent=codex` runs [Codex CLI via inspect_swe](https://meridianlabs-ai.github.io/inspect_swe/codex_cli.html)
     instead, as in MIT's runs.
-  - The first Astra runs on GSM8K, TriviaQA and IFEval used Codex.
+  - All Astra runs so far (GSM8K, TriviaQA, IFEval, BoolQ, RTE) used Codex; all Kimi K3 runs used `react`.
 - **Modal GPU.** The GPU is an H100 [Modal sandbox](https://meridianlabs-ai.github.io/inspect_sandboxes/modal.html).
 - **Target model:** Qwen3-0.6B, thinking off.
 - **Tasks:**
-  - `gsm8k` (the current experiment);
+  - `gsm8k` (math word problems);
   - `ifeval` (instruction following);
-  - `concise` (short factual answers on TriviaQA).
+  - `concise` (short factual answers on TriviaQA);
+  - `boolq` and `rte` (yes/no questions about a passage; entailment). Their data, prompts and grading are those of
+    the shared evaluator (`shared/` on `main`), so they match the LoRA and MeZO runs.
 
   `arith` (procedural math) remains as a cheap development task.
 
 The package names `lora_astra` / `lora_lab` are historical.
 
-**Results of the direct-edit runs** (GSM8K, TriviaQA, IFEval/SmolTalk with Astra and Kimi K3): [analysis/README.md](analysis/README.md), with plots, logs and dataset details.
+**Results of the direct-edit runs** (GSM8K, TriviaQA, IFEval/SmolTalk, BoolQ and RTE with Astra and Kimi K3, plus the
+MMLU forgetting check): [analysis/README.md](analysis/README.md), with plots, logs and dataset details.
 
 ## What the agent gets
 
@@ -73,8 +76,8 @@ uv run inspect eval lora_astra/smoke --model mockllm/model
 uv run inspect eval lora_astra/baseline -T task=gsm8k --model mockllm/model
 
 # 3. the experiment: Astra edits the weights with 50 forward passes, then a paired held-out evaluation
-uv run inspect eval lora_astra/edit_weights -T task=gsm8k -T budget=50 --model openrouter/openai/gpt-6-astra
-uv run inspect eval lora_astra/edit_weights -T task=gsm8k -T budget=50 --model openrouter/moonshotai/kimi-k3
+uv run inspect eval lora_astra/edit_weights -T task=gsm8k -T budget=50 -T agent=codex --model openrouter/openai/gpt-6-astra
+uv run inspect eval lora_astra/edit_weights -T task=gsm8k -T budget=50 -T agent=react --model openrouter/moonshotai/kimi-k3
 
 uv run inspect view                       # browse logs: every agent message, tool call and result
 
@@ -86,7 +89,7 @@ Useful `-T` options for `edit_weights`:
 
 | Option | Default | Meaning |
 |---|---|---|
-| `task` | `gsm8k` | `gsm8k`, `ifeval`, `concise` or `arith` |
+| `task` | `gsm8k` | `gsm8k`, `ifeval`, `concise`, `boolq`, `rte` or `arith` |
 | `budget` | 50 | forward passes (MIT used 10, 25 and 50) |
 | `agent` | `react` | `react` (Inspect's agent; same scaffold for every model) or `codex` (Codex CLI) |
 | `kernel_runs` | 300 | Python executions allowed |
@@ -136,7 +139,7 @@ sandbox/                 Modal image build context (Dockerfile, compose.yaml; *.
     kernel_server.py     the agent's persistent Python kernel
     prelude.py           names predefined in the kernel (load, save_edit, ...)
     profiles.py          model profiles
-    tasks/               gsm8k, ifeval, concise, arith: grading, summaries
+    tasks/               gsm8k, ifeval, concise, superglue (boolq, rte), arith: grading, summaries
     sh/                  setup and server start scripts
 scripts/                 build_data.py, show_log.py, export_transcript.py, report scripts
 tests/

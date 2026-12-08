@@ -8,7 +8,7 @@ from lora_astra.prompts import LabConfig, render, render_main
 from lora_lab.profiles import QWEN3_0P6B
 
 
-@pytest.mark.parametrize("task", ["gsm8k", "ifeval", "concise", "arith"])
+@pytest.mark.parametrize("task", ["gsm8k", "ifeval", "concise", "boolq", "rte", "arith"])
 def test_render_main(task):
     info = {task: {"practice": 8000, "test": 1000, "heldout": 1766}}
     p = render_main(LabConfig(task, 50, 300, 900, 48, 32, "qwen3_0p6b", QWEN3_0P6B, info, 50.0))
@@ -22,6 +22,8 @@ def test_render_main(task):
         assert s in p, s
     if task == "ifeval":
         assert "1,766 prompts of the SmolTalk smol-constraints test split" in p and "Both accuracies" in p
+    if task in ("boolq", "rte"):
+        assert "Answer with one word: yes or no." in p and "at most 256 new tokens" in p and "4 samples per" in p
     assert render("continue", used=3, budget=25, left=22, runs=5, kernel_runs=300, notes="n").startswith(
         "The session continues")
 

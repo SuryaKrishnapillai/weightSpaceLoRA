@@ -225,3 +225,6 @@ __marimo__/
 /data/
 sandbox/data/
 .DS_Store
+
+# MMLU per-answer records (4 MB each; kept locally and on the eval-results volume)
+analysis/data/mmlu/**/*.jsonl.gz

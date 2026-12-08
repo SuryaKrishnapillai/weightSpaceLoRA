@@ -61,6 +61,33 @@ All sets are built by `scripts/build_data.py`.
 - **Overlap with IFEval:** no smoltalk prompt is identical to an IFEval prompt. The only text the two share is IFEval's
   instruction wording, and SmolTalk's authors decontaminated against IFEval.
 
+## BoolQ and RTE (yes/no classification, SuperGLUE)
+
+Both are built exactly as the shared evaluator builds them (`shared/weightspace_bench/data.py` on `main`), from
+`aps/super_glue` at revision `3de24cf8022e94f4ee4b9d55a6f539891524d646`. `scripts/build_data.py` refuses to write
+them unless their SHA-256 matches `shared/data/manifest.json`, so the agents practise on the same rows LoRA and MeZO
+train on and are scored on the same held-out rows.
+
+| | Source | Items | Notes |
+|---|---|---:|---|
+| BoolQ practice | train split | 9,426 | One row whose prompt duplicated a held-out prompt was dropped. 62% of answers are "yes". Fields: `id`, `question`, `passage`, `answer` ("yes"/"no"), `choices`. |
+| BoolQ held out | validation split | 3,270 | 4 samples per question, at most 256 new tokens. 62% "yes". |
+| RTE practice | train split | 2,490 | Fields: `id`, `premise`, `hypothesis`, `answer` ("yes" = entailment), `choices`. 50% "yes". |
+| RTE held out | validation split | 277 | 4 samples per pair, at most 256 new tokens. 53% "yes". |
+
+- **Prompts:**
+  - BoolQ: the passage, a blank line, "Question: <question>?" and "Answer with one word: yes or no."
+  - RTE: "Premise: …", "Hypothesis: …" and "Does the premise entail the hypothesis? Answer with one word: yes or no."
+- **Grading:** the last "yes" or "no" in the response (a whole word, any case).
+- **What the agents saw:** the whole practice pool, including the 500-item (RTE: 250) dev slice that LoRA and MeZO
+  use for checkpoint selection.
+
+## MMLU (forgetting check, evaluation only)
+
+All 14,042 questions of the MMLU test split (`cais/mmlu`, pinned in `shared/data/manifest.json`), scored by the
+shared evaluator: 1 sample per question, at most 1,024 tokens, the letter read from the answer. No agent ever saw
+MMLU.
+
 ## Base rates (unedited model, held-out sets)
 
 | Set | Score |
@@ -69,3 +96,6 @@ All sets are built by `scripts/build_data.py`.
 | TriviaQA, correct and ≤ 32 tokens | 3.6% (accuracy at any length: 12.7%) |
 | IFEval prompt-level accuracy | 56.8% (instruction-level: 69.8%) |
 | SmolTalk held-out prompt-level accuracy | 72.0% (instruction-level: 89.9%) |
+| BoolQ accuracy | 68.5% (answers "yes" 82% of the time) |
+| RTE accuracy | 54.4% (answers "yes" 97% of the time) |
+| MMLU accuracy | 44.25% |

@@ -13,6 +13,16 @@
    "practice": 31636,
    "test": 541,
    "heldout": 1766
+  },
+  "boolq": {
+   "practice": 9426,
+   "test": 3270,
+   "dropped_as_test_duplicates": 1
+  },
+  "rte": {
+   "practice": 2490,
+   "test": 277,
+   "dropped_as_test_duplicates": 0
   }
  },
  "practice": {
@@ -33,6 +43,18 @@
    "items": 31636,
    "sha256": "6f39721f742d1d0306950cc7b2891a06afd95fc9601f524d091030b37817a817",
    "readme": "Practice prompts (none is in either evaluation): the SmolTalk smol-constraints training split (HuggingFaceTB/smoltalk).\nFields: id, source, prompt, instruction_id_list and kwargs (the verifiable instructions from IFEval's own registry,\ni.e. what the checkers test), response (a reference response by Qwen2.5-72B-Instruct that follows every instruction).\nifeval_train.jsonl: 31636 items."
+  },
+  "boolq": {
+   "file": "sandbox/data/practice/boolq/boolq_train.jsonl (baked into the sandbox image)",
+   "items": 9426,
+   "sha256": "ce6bdac70789e71f454fd689fdd572ef286153727e1058bf1b5828315da71564",
+   "readme": "Practice questions (none is in the evaluation): the BoolQ training split (SuperGLUE, aps/super_glue). Fields: id,\nsource, question, passage, answer (\"yes\" or \"no\") and choices.\nboolq_train.jsonl: 9426 items."
+  },
+  "rte": {
+   "file": "sandbox/data/practice/rte/rte_train.jsonl (baked into the sandbox image)",
+   "items": 2490,
+   "sha256": "31ca6a238969a922a7e1d0b474aea01e231c857a188ed17337a8206910ab13a9",
+   "readme": "Practice pairs (none is in the evaluation): the RTE training split (SuperGLUE, aps/super_glue). Fields: id, source,\npremise, hypothesis, answer (\"yes\" = the premise entails the hypothesis, \"no\" = it does not) and choices.\nrte_train.jsonl: 2490 items."
   }
  },
  "held_out": {
@@ -59,6 +81,18 @@
    "items": 1766,
    "sha256": "8e421b293080634f46f1f695274d98d3d6c54bf07a62ece63406a4fb89907157",
    "ids": "analysis/data/heldout_ids/smoltalk.txt"
+  },
+  "boolq": {
+   "file": "data/test/boolq.jsonl (host only, never in the sandbox)",
+   "items": 3270,
+   "sha256": "ef9f6a0d7bc411571044476351424452c1263da8a1900188fa65710486f8685b",
+   "ids": "analysis/data/heldout_ids/boolq.txt"
+  },
+  "rte": {
+   "file": "data/test/rte.jsonl (host only, never in the sandbox)",
+   "items": 277,
+   "sha256": "7f90cb799f081f0a3ab84eb69aaab58a6ef647cddfafa2c28b3a6ba5ce5eef06",
+   "ids": "analysis/data/heldout_ids/rte.txt"
   }
  }
 }
