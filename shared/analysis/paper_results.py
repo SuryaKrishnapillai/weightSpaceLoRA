@@ -663,6 +663,8 @@ def fig_v2_test_and_mmlu(recs, clip=-8.0):
     for ax in (ax_t, ax_m):
         style(ax)
         ax.axvline(0, color=INK2, lw=1, zorder=1)
+        for row in range(1, len(TASKS), 2):  # light band behind every other task row
+            ax.axhspan(-row - 0.5, -row + 0.5, color="#f0f0f0", lw=0, zorder=0)
     for row, t in enumerate(TASKS):
         for m in METHODS:
             r, y = by[(m, t)], -row + offsets[m]
