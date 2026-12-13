@@ -11,6 +11,7 @@ exploratory figures that are not used in the paper.
 | `v2_fig1_cost` | Test change vs. cost to produce each model |
 | `lora_loss_acc_dual` | LoRA validation loss and test accuracy by training step, GSM8K and IFEval |
 | `fig_loss_curves`, `fig_loss_curves_all` | Training and validation loss: selected runs, and all 30 LoRA/MeZO runs |
+| `appendix_lora_curves`, `appendix_mezo_curves` | Full page per method: training and validation loss, validation and test accuracy, per task |
 | `table_main.tex` | Test change vs. base, 95% confidence intervals |
 | `table_mmlu.tex` | MMLU change vs. base |
 | `table_cost.tex` | Cost to produce each model |

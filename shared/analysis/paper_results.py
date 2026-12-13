@@ -934,6 +934,62 @@ def fig_opt_c(runs, recs):
     save(fig, "opt_c_improvement")
 
 
+def fig_full_page(runs, recs, method):
+    """Appendix, one page per method: a row per task, training and validation loss (left) and validation and test
+    accuracy at each checkpoint (right) of the run that contains the selected checkpoint (starred). Step 0 is the base
+    model."""
+    by = {(r["method"], r["task"]): r for r in recs}
+    base_val = base_dev_scores()
+    curves = test_curves()
+    c = COLOR[method]
+    fig, grid = plt.subplots(len(TASKS), 2, figsize=(8.5, 11), sharex=True)
+    for row, t in enumerate(TASKS):
+        ax_l, ax_a = grid[row]
+        for ax in (ax_l, ax_a):
+            style(ax, xgrid=False)
+            ax.grid(axis="x", color=GRID, linewidth=0.8)
+        run = next(r for r in runs[(method, t)] if r["selected"])
+        xs, ys = zip(*run["train"])
+        window = 5 if method == "LoRA" else 50
+        sx, sy = smooth(xs, ys, window)
+        ax_l.plot(sx[window - 1:], sy[window - 1:], color=c, lw=1, alpha=0.5)  # only full 50-step windows
+        ls = sorted(run["dev_loss"])
+        ax_l.plot(ls, [run["dev_loss"][s] for s in ls], color=c, lw=1.8, ls="--", marker=MARKER[method], ms=3)
+        val = {0: base_val[t], **run["dev_acc"]}
+        test = {0: by[(method, t)]["base"], **{p[0]: p[2] for p in curves[(method, t)]}}
+        ax_a.plot(sorted(val), [100 * val[s] for s in sorted(val)], color=c, lw=1.8, ls="--", marker=MARKER[method],
+                  ms=4, mfc="white")
+        ax_a.plot(sorted(test), [100 * test[s] for s in sorted(test)], color=c, lw=2, marker=MARKER[method], ms=4)
+        vals = [100 * v for v in list(val.values()) + list(test.values())]
+        if max(vals) - min(vals) < 10:  # at least a 10-point range, so noise of a point looks like noise
+            mid = (max(vals) + min(vals)) / 2
+            ax_a.set_ylim(mid - 5, mid + 5)
+        sel = by[(method, t)]["step"]
+        ax_a.plot(sel, 100 * val[sel], "*", ms=14, color=INK, mfc="#ec4647", mew=1, zorder=5)
+        name = TASK_LABEL[t]
+        ax_l.set_ylabel(f"{name}\n\nLoss (nats)", fontsize=8, color=INK)
+        ax_a.set_ylabel("Accuracy (%)", fontsize=8, color=INK2)
+        if row == 0:
+            ax_l.set_title("Loss", fontsize=9, color=INK)
+            ax_a.set_title("Accuracy", fontsize=9, color=INK)
+    for ax in grid[-1]:
+        ax.set_xlabel("Training step", fontsize=8, color=INK2)
+        ax.set_xlim(-40, 2040)
+        ax.set_xticks([0, 500, 1000, 1500, 2000])
+    handles = [plt.Line2D([], [], color=c, lw=1, alpha=0.5, label="training loss (50-step mean)"),
+               plt.Line2D([], [], color=c, lw=1.8, ls="--", marker=MARKER[method], ms=3, label="validation loss"),
+               plt.Line2D([], [], color=c, lw=1.8, ls="--", marker=MARKER[method], ms=4, mfc="white",
+                          label="validation accuracy"),
+               plt.Line2D([], [], color=c, lw=2, marker=MARKER[method], ms=4, label="test accuracy"),
+               plt.Line2D([], [], color=INK, ls="", marker="*", ms=12, mfc="#ec4647", mew=1,
+                          label="selected checkpoint (best validation accuracy)")]
+    fig.suptitle(f"{method} loss and accuracy curves", fontsize=11, color=INK, y=0.995)
+    fig.tight_layout(rect=(0, 0, 1, 0.965))
+    fig.legend(handles=handles, loc="upper center", ncol=3, frameon=False, fontsize=8, bbox_to_anchor=(0.5, 0.982),
+               labelcolor=INK, handlelength=4)  # long enough samples that the dashed lines read as dashed
+    save(fig, f"appendix_{method.lower()}_curves")
+
+
 def fig_gain_vs_forgetting(recs):
     fig, ax = plt.subplots(figsize=(6.2, 4.4))
     style(ax)
@@ -1036,6 +1092,8 @@ def main():
         fig_opt_a_test(runs, recs)
         fig_lora_loss_acc_shared(runs, recs)
         fig_lora_loss_acc_dual(runs, recs)
+        fig_full_page(runs, recs, "LoRA")
+        fig_full_page(runs, recs, "MeZO")
         fig_opt_b(runs, recs)
         fig_opt_c(runs, recs)
     else:
