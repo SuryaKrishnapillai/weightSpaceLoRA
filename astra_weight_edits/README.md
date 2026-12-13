@@ -10,13 +10,11 @@ This repo is a ready-to-run harness for that question. It follows MIT's
 - **Direct weight edits,** as in the blog: the agent replaces whole tensors with `save_edit(name, tensor)`.
   - The final norm and the embedding / output layer are refused, as is any edit that only multiplies a tensor by a
     constant.
-  - Until 2026-11-24 the harness asked for a LoRA instead; the four LoRA runs are described in REPORT.md and
-    `report/astra-lora-report.html`.
 - **Inspect.** The agent loop is [Inspect](https://inspect.aisi.org.uk/)'s `react` agent with only the two lab tools
   and MIT's system message ("Answer the user's request."), so every agent model gets the same scaffold.
   - `-T agent=codex` runs [Codex CLI via inspect_swe](https://meridianlabs-ai.github.io/inspect_swe/codex_cli.html)
     instead, as in MIT's runs.
-  - All Astra runs so far (GSM8K, TriviaQA, IFEval, BoolQ, RTE) used Codex; all Kimi K3 runs used `react`.
+  - In the paper, GPT-6 Astra ran in Codex and Kimi K3 in `react`.
 - **Modal GPU.** The GPU is an H100 [Modal sandbox](https://meridianlabs-ai.github.io/inspect_sandboxes/modal.html).
 - **Target model:** Qwen3-0.6B, thinking off.
 - **Tasks:**
@@ -24,14 +22,15 @@ This repo is a ready-to-run harness for that question. It follows MIT's
   - `ifeval` (instruction following);
   - `concise` (short factual answers on TriviaQA);
   - `boolq` and `rte` (yes/no questions about a passage; entailment). Their data, prompts and grading are those of
-    the shared evaluator (`shared/` on `main`), so they match the LoRA and MeZO runs.
+    the shared evaluator (`../shared`), so they match the LoRA and MeZO runs.
 
   `arith` (procedural math) remains as a cheap development task.
 
 The package names `lora_astra` / `lora_lab` are historical.
 
-**Results of the direct-edit runs** (GSM8K, TriviaQA, IFEval/SmolTalk, BoolQ and RTE with Astra and Kimi K3, plus the
-MMLU forgetting check): [analysis/README.md](analysis/README.md), with plots, logs and dataset details.
+**Run data:** `analysis/data/` holds the scores, costs and MMLU results of every session (`results.json`) and
+per-item results; `analysis/logs/` holds the Inspect logs; [analysis/DATASETS.md](analysis/DATASETS.md) describes the
+practice and held-out sets.
 
 ## What the agent gets
 
@@ -118,7 +117,7 @@ The Inspect log (`logs/`) holds the full transcript.
 The H100 sandbox stays up for the whole session, including while the agent is thinking.
 
 - **GPU:** about $5.30 per hour for the sandbox, including CPU and memory.
-- **Agent model:** our four 50-pass Astra runs each took 39–68 minutes and cost $10–19 in total.
+- **Agent model plus GPU:** a 50-pass session cost $7–16 in total in our runs.
 - **No-agent tasks:** `smoke` and `baseline` each cost well under $2.
 
 ## Layout

@@ -196,7 +196,10 @@ def _ungz(blob: bytes) -> list[dict]:
 
 
 @app.function(image=image, gpu="H100!", cpu=4, memory=32768, volumes=volumes, timeout=2 * 60 * 60,
-              max_containers=3)  # GPU budget: LoRA 4 + MeZO 3 + evaluator 3 = 10 H100s at most; extra calls queue
+              max_containers=8,  # GPU budget: at most 10 H100s in all; lower this to 3 while LoRA/MeZO train
+              # vLLM's engine-core process outlives the call and keeps the GPU, so a warm container's next call
+              # fails with "CUDA device busy". One call per container.
+              single_use_containers=True)
 def evaluate(specs: list[dict], sets: list[str], limit: int | None, outs: list[str]) -> dict:
     """Score one checkpoint, or several of one kind in one engine (PEFT: one LoRARequest each; full: weights swapped
     in turn), on each set: the engine starts once per call."""

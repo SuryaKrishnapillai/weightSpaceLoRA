@@ -44,6 +44,28 @@ def dev_loss(run_id, task):
     return out
 
 
+def test_trajectory():
+    """Test score at every checkpoint of each task's selected run, with the run's cumulative cost to that point.
+    Selection used dev scores only. The unselected checkpoints were scored on test afterwards, for the cost curves."""
+    rows = []
+    for task in TASKS:
+        study = load(RESULTS / "studies" / f"mezo-{task}-final.json")
+        run_id = study["selection"]["run"].split("/")[-1]
+        metric = "concise_accuracy" if task == "concise" else "accuracy"
+        cost = {c["step"]: c for c in load(OUT / "runs" / run_id / "dev_evaluation.json")["checkpoints"]}
+        for step in sorted(cost):
+            res = load(RESULTS / f"full_weightspace-mezo-runs_{run_id}_step-{step:07d}_model" / f"{task}.json")
+            pair = res["paired_vs_base"]
+            rows.append({"task": task, "run_id": run_id, "step": step, "selected": step == study["selection"]["step"],
+                         "wall_seconds": round(cost[step]["wall_seconds"], 1),
+                         "adaptation_usd": round(cost[step]["adaptation_usd"], 4),
+                         "worker_usd": round(cost[step]["worker_usd"], 4), "metric": metric,
+                         "test_score": res["summary"][metric], "test_se": res["summary"].get(f"{metric}_se"),
+                         "delta_pp": pair[f"delta_{metric}"], "delta_se_pp": pair[f"delta_{metric}_se"],
+                         "mean_tokens": res["summary"]["mean_tokens"]})
+    return rows
+
+
 def write(name, rows):
     with open(OUT / name, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
@@ -129,6 +151,7 @@ def main():
                                             if r["task"] == task and r["role"] == "test"
                                             and r["metric"] == (metric if r["eval_set"] == task else "accuracy")), 4)})
     write("checkpoints.csv", checkpoints)
+    write("test_trajectory.csv", test_trajectory())
     write("runs.csv", runs)
     write("selected.csv", selected)
     write("tasks.csv", tasks)

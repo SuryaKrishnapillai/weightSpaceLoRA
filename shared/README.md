@@ -135,7 +135,7 @@ Every reported LoRA and MeZO number follows the same rules, so the two differ on
   every protocol checkpoint; a result file counts only if it is a full, current-protocol score of the right data
   (protocol version, samples per item, item count, data hash); test results must pair against base results.
 - **Storage:** official runs write to the `weightspace-lora-runs`, `weightspace-mezo-runs` and
-  `weightspace-eval-results` volumes; everything earlier is archived (`archive/README.md`).
+  `weightspace-eval-results` volumes.
 
 | | LoRA (`lora_finetune/`) | MeZO (`mezo/`) |
 |---|---|---|
@@ -199,16 +199,3 @@ protocol and the data hash. Per-sample records are in `<set>.jsonl.gz`, and both
 `uv run python -m weightspace_bench.compare_astra results/base-astra-v1` compares a base run sample by sample with
 Astra's recorded baseline (`astra_weight_edits/analysis/data/per_item/*_astra.csv`). Astra's baselines are GSM8K
 62.81%, IFEval 56.84%, SmolTalk 71.98% and concise 3.6%. The script fails if any set differs by more than 2 SE.
-
-## Older results
-
-This folder is now the only data and scoring path. The per-folder evaluators (LoRA's `evaluate.py` and
-`gsm8k_eval.py`, MeZO's lm-eval suite and its GSM8K and Smol-Constraints apps) have been removed. Results produced
-before that aren't comparable with numbers from here, except where noted:
-
-- **MeZO:** its lm-eval numbers (greedy `gsm8k_cot_zeroshot`, greedy IFEval at 1,280 tokens) used a different
-  protocol. Its old `configs/ifeval.json` also trained on SmolTalk test, which is `test/smoltalk.jsonl` here.
-- **LoRA:** its IFEval numbers (greedy, 1,024 tokens) and TriviaQA numbers (lm-eval alias exact match) differ from
-  the numbers here. Its GSM8K evaluator already followed this protocol.
-- **Astra:** its published changes were measured inside its own engine and remain the record. Re-scoring an Astra
-  edit here is a consistency check, not a replacement.

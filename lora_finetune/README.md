@@ -77,9 +77,3 @@ uv run modal run -m weightspace_bench.evaluate --checkpoint peft:weightspace-lor
 ```
 
 For full fine-tuning runs (`finetuning_mode: full`), use `full:` instead of `peft:`.
-
-## Earlier results
-
-[RESULTS.md](RESULTS.md) records runs from before the shared data and evaluator. Its GSM8K numbers used the protocol
-now in `shared/`. Its IFEval and TriviaQA numbers came from lm-eval with greedy decoding and different prompts, so
-they aren't comparable with shared-evaluator numbers.

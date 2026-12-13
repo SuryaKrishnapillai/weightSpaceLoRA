@@ -1,0 +1,25 @@
+% Selected configuration per task (chosen by validation score over 3 settings x 5 checkpoints; ties -> earlier step).
+% Sources: shared/results/studies/{lora-b16-norft-*-r02,mezo-*-final}.json; epochs = step x 16 / training items.
+\begin{table}[t]
+  \centering
+  \caption{Configuration selected on the validation split for each task. Each method trains three settings for
+  2{,}000 updates at batch size 16, saving checkpoints at 125, 250, 500, 1{,}000 and 2{,}000 updates; the reported
+  model is the (setting, checkpoint) with the highest validation score. \emph{Epochs} counts passes over the training
+  split up to the selected checkpoint. Settings searched: LoRA learning rate $\eta \in \{3\times10^{-5}, 10^{-4},
+  3\times10^{-4}\}$; MeZO $(\eta, \epsilon) \in \{(10^{-6}, 10^{-3}), (10^{-7}, 10^{-3}), (10^{-7}, 3\times10^{-4})\}$.}
+  \label{tab:selected}
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}lrr|rrr|rrrr@{}}
+    \toprule
+    & & & \multicolumn{3}{c|}{LoRA} & \multicolumn{4}{c}{MeZO} \\
+    Task & Train items & Max len. & $\eta$ & Step & Epochs & $\eta$ & $\epsilon$ & Step & Epochs \\
+    \midrule
+    BoolQ    & 8{,}926  & 1{,}024 & $3\times10^{-5}$ & 1{,}000 & 1.79 & $10^{-7}$ & $3\times10^{-4}$ & 125     & 0.22 \\
+    RTE      & 2{,}240  & 1{,}024 & $3\times10^{-4}$ & 1{,}000 & 7.14 & $10^{-7}$ & $3\times10^{-4}$ & 2{,}000 & 14.29 \\
+    GSM8K    & 6{,}969  & 1{,}536 & $3\times10^{-5}$ & 2{,}000 & 4.59 & $10^{-7}$ & $10^{-3}$        & 1{,}000 & 2.30 \\
+    IFEval   & 31{,}136 & 1{,}536 & $3\times10^{-4}$ & 2{,}000 & 1.03 & $10^{-7}$ & $3\times10^{-4}$ & 1{,}000 & 0.51 \\
+    TriviaQA & 7{,}500  & 512     & $10^{-4}$        & 2{,}000 & 4.27 & $10^{-7}$ & $3\times10^{-4}$ & 250     & 0.53 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

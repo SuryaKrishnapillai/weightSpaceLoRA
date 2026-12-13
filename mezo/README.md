@@ -69,9 +69,6 @@ credits. Each launch has its own budget, so repeated launches spend more of the 
 - `evals.py` computes the dev loss.
 - `runner.py` coordinates the run; `cost.py` and `artifacts.py` handle cost and outputs.
 
-Results from before the shared data and evaluator (lm-eval greedy GSM8K and IFEval, and training on SmolTalk
-train + test) aren't comparable with shared-evaluator numbers.
-
 ## Tests
 
 ```sh

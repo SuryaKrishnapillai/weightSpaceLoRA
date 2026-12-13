@@ -6,7 +6,7 @@
 
 ## Cost fields
 
-- `billing_calibrated_training_usd` is the run-level estimate allocated from Modal's observed billing windows. `cost_summary` records that about $15.80 was allocated to the 15 training calls out of the user-reported approximately $18.51 wider usage window; the difference is not assigned to individual calls.
+- `billing_calibrated_training_usd` is the run-level estimate allocated from Modal's observed billing windows. `cost_summary` records that about $15.80 was allocated to the 15 training calls out of a wider usage window of about $18.51; the difference is not assigned to individual calls.
 - `optimizer_adaptation_usd` is the trainer's optimizer-step estimate at configured resource rates. `training_worker_estimate_usd` also includes worker wall time. Neither is an invoice-level per-call measurement.
 - `billing_calibrated_checkpoint_cost_usd` allocates a run's billing estimate across checkpoints in proportion to cumulative optimizer-step cost, ending at the run-level allocation.
 - `dev_evaluation_estimate_usd` is reported separately from training. Final benchmark and MMLU call costs were not individually allocated, so they are null.
